@@ -36,3 +36,12 @@ def current_user(
         raise HTTPException(401, "Not signed in")
     return user
 
+
+
+def require_role(role: str):
+    async def check(user: Annotated[StaffUser, Depends(current_user)]) -> StaffUser:
+        if role not in user.roles:
+            raise HTTPException(403, "Not allowed for this role")
+        return user
+
+    return check

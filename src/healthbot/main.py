@@ -12,7 +12,7 @@ from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from healthbot.api import chat, console
+from healthbot.api import chat, console, use_cases
 from healthbot.contracts import Dialogue, ToolPort
 from healthbot.data.console import Console
 from healthbot.data.insurer import SimulatedInsurer
@@ -100,7 +100,7 @@ def create_app(
     app.state.dialogue = dialogue or TextDialogue(
         app.state.tools, runs, lambda: _new_model(settings)
     )
-    app.state.runs = runs
+    app.state.run_log = runs
     app.state.last_message = {}  # conversation -> when the patient last wrote
 
     if settings.demo_access:
@@ -127,5 +127,6 @@ def create_app(
 
     app.include_router(chat.router)
     app.include_router(console.router)
+    app.include_router(use_cases.router)
     app.mount("/", StaticFiles(directory=Path(__file__).parent / "web/static", html=True))
     return app
