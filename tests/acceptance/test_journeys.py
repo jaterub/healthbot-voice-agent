@@ -134,6 +134,26 @@ def test_09_engineering_and_logs_never_show_patient_data(
         assert not any(word in a.text for a in answers for word in private)
 
 
+def test_09_the_saved_route_shows_no_patient_data(client, records, staff, people):
+    """The service as it starts, with its own model and its own log in PostgreSQL."""
+    ref = client.post("/api/chat/sessions").json()["call_ref"]
+    person = people.insured
+    details = [person["first_name"], person["last_name"], "15 de enero de 1990", person["zip"],
+               person["phone"], person["payer"], person["member_id"]]
+    for text in ("Hola, quiero una cita", "Sí", "Sí", *details, "Sí", "La primera"):
+        client.post(f"/api/chat/sessions/{ref}/messages", json={"text": text})
+    client.portal.call(client.app.state.run_log.flush)
+    [booked] = records.rows("SELECT confirmation_number FROM hb.appointment")
+
+    [run] = staff.engineering.get("use-cases/runs").json()["data"]["runs"]
+    visible = staff.engineering.get(f"use-cases/runs/{run['run_id']}").text
+    assert "book_appointment" in visible
+    private = [person["last_name"], person["phone"][2:], person["dob"], "15 de enero",
+               person["member_id"], booked["confirmation_number"]]
+    assert [word for word in private if word in visible] == []
+    assert staff.one.get("use-cases/runs").status_code == 403
+
+
 def test_12_the_model_dies_right_after_booking(new_chat, records, people, book_first_opening):
     chat = new_chat()
     chat.until_openings(people.insured)
