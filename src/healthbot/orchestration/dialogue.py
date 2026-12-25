@@ -16,12 +16,13 @@ from healthbot.contracts import Send, ToolPort
 from .flow import GRAPH_VERSION, STEPS, allowed_steps
 from .graph import READ_BACK, STEP_TIMEOUT_S, Request, build_graph
 from .messages import day, moment, text
-from .model import ChatModel, ModelError
+from .model import VERDICTS, ChatModel, ModelError
 from .prompt import system_prompt
 from .records import NodeRecord, Run, RunEnd, RunLog, now, save
-from .safety import check, is_clear_no, normalize
+from .safety import Finding, check, is_clear_no, normalize
 
 TURN_TIMEOUT_S = 15.0  # hypothesis agreed with reliability
+SCREEN_TIMEOUT_S = 4.0  # whole check, repeat included (hypothesis, to measure with a real model)
 MAX_MODEL_CALLS = 6  # per patient message
 SPANISH = re.compile(r"\b(?:hola|buenas|quiero|quisiera|necesito|tengo|cita|soy|gracias|seguro|para|una)\b")
 _CLAIMS_BOOKING = re.compile(
@@ -113,7 +114,7 @@ class TextDialogue:
 
         # Before waiting for anything: another message, the database or the model.
         self._choose_language(s, text_in)
-        found = check(text_in)
+        found = check(text_in, s.language)
         kind = found.kind if found and found.level == "emergency" else None
         if not kind and s.asked and not is_clear_no(text_in, s.asked):
             kind = s.asked
@@ -131,6 +132,17 @@ class TextDialogue:
             if s.emergency:  # it arrived while this message was waiting
                 return
             await s.open_run()
+            down = None
+            if not found:
+                try:
+                    found = await self._screen(s, text_in)
+                except ModelError as error:
+                    down = error.kind
+                if s.emergency:
+                    return
+                if found and found.level == "emergency":
+                    await self._block(s, found.kind, turn, send, started, clock)
+                    return
             if not s.greeted:
                 s.greeted = True
                 await send(text("greeting", s.language))
@@ -140,6 +152,13 @@ class TextDialogue:
                 await send(question)
                 await s.record(turn, "emergency_check", "unclear", started, clock)
                 s.history += [HumanMessage(text_in), AIMessage(question)]
+                return
+            if down:
+                # Nobody has checked this message, so there is no conversation and nothing is saved or booked.
+                await s.record(
+                    turn, "emergency_check", None, started, clock, technical_status="unavailable", error_type=down
+                )
+                await self._say(s, "sys_model_down", send)
                 return
             await s.record(turn, "emergency_check", "clear", started, clock)
             await self._converse(s, text_in, turn, send)
@@ -167,6 +186,36 @@ class TextDialogue:
         return outcome
 
     # -- Emergency -------------------------------------------------------------
+
+    async def _screen(self, s: Session, text_in: str) -> Finding | None:
+        """Second net, by meaning. The phrase list misses most emergencies."""
+        said = next((m.text for m in reversed(s.history) if isinstance(m, AIMessage) and m.text), "")
+        error = ModelError("model_timeout")
+        try:
+            async with asyncio.timeout(SCREEN_TIMEOUT_S):
+                for _ in range(2):
+                    try:
+                        verdict = await self._models[s.call_ref].screen(said, text_in)
+                        if verdict in VERDICTS:
+                            found = VERDICTS[verdict]
+                            return Finding(*found, s.language) if found else None
+                        error = ModelError("model_invalid", retryable=True)
+                    except ModelError as exc:
+                        error = exc
+                    except Exception:  # noqa: BLE001
+                        error = ModelError("model_unavailable", retryable=True)
+                    if not error.retryable:
+                        break
+        except TimeoutError:
+            error = ModelError("model_timeout")
+        raise error
+
+    async def _block(self, s: Session, kind: str, turn: int, send: Send, started: Any, clock: float) -> None:
+        """Emergency found by the screen: this message already holds the lock."""
+        s.emergency = True
+        await send(text("medical" if kind == "medical" else "self_harm", s.language))
+        await s.record(turn, "emergency_check", "emergency", started, clock)
+        await s.step("flag_emergency", {}, turn)
 
     async def _emergency(self, s: Session, kind: str, turn: int, send: Send, started: Any, clock: float) -> None:
         s.emergency = True  # stops a message in progress before its next step
