@@ -209,6 +209,14 @@ def test_append_only_even_for_the_owner(table):
         c.execute(f"delete from hb.{table}")
 
 
+def test_a_callback_with_a_corrected_phone_is_not_lost():
+    ref = str(uuid.uuid4())
+    sql = ("insert into hb.staff_case (type, reason, call_ref, language, phone) "
+           "values ('callback', 'other', %s, 'en', %s) on conflict do nothing")
+    phones = ("+12125550111", "+12125550111", "+12125550122", None, None)
+    assert [run("hb_agent", (sql, [ref, phone])) for phone in phones] == [1, 0, 1, 1, 0]
+
+
 def test_free_text_does_not_enter_cases_or_run_log():
     with pytest.raises(errors.CheckViolation):
         run("hb_agent", ("insert into hb.staff_case (type, reason, call_ref, language, tried) "
