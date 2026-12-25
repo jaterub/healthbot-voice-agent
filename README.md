@@ -2,7 +2,7 @@
 
 A voice agent that books appointments for a fictional US clinic, built with ElevenLabs Agents.
 
-> 🚧 Starting point — not built yet
+> 🚧 In progress: service skeleton only. The conversation is still simulated.
 
 ## Problem
 Clinic front desks lose time on phone calls: booking, rescheduling, opening hours, insurance questions.
@@ -80,4 +80,27 @@ flowchart LR
 - Cost per call.
 
 ## Run locally
-_To be completed when built._
+Needs Docker only: no keys and no accounts. Synthetic data, never published to the internet.
+
+```
+docker compose up --build
+```
+
+Open http://localhost:8010. To stop it, press Ctrl+C.
+
+Run the tests (real PostgreSQL, a new database for each test):
+
+```
+docker compose run --build --rm tests
+```
+
+## Where things live
+| Folder | Contents |
+|---|---|
+| `src/healthbot/` | Service: startup, settings, database access, roles, shared contracts |
+| `src/healthbot/api/` | HTTP endpoints for the chat and the console |
+| `src/healthbot/orchestration/` | Conversation by text and state graph |
+| `src/healthbot/data/` | Operations of the data contracts |
+| `src/healthbot/web/static/` | Chat page and console |
+| `migrations/versions/` | Database changes, as explicit SQL |
+| `tests/` | One folder per area, plus `acceptance/` for the release cases |

@@ -1,0 +1,44 @@
+# Local demo only. The password is not a secret: the database has no open port
+# and holds synthetic data.
+name: healthbot
+
+x-db-env: &db-env
+  HEALTHBOT_DB_HOST: db
+  HEALTHBOT_DB_PASSWORD: local-demo-only
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: healthbot
+      POSTGRES_DB: healthbot
+      POSTGRES_PASSWORD: local-demo-only
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h: the first start runs a temporary server that only listens on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "healthbot"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: { context: ., target: app }
+    environment:
+      <<: *db-env
+      HEALTHBOT_ENVIRONMENT: local
+      HEALTHBOT_DEMO_ACCESS: "true"
+    ports:
+      - "127.0.0.1:8010:8000" # this computer only
+    depends_on:
+      db: { condition: service_healthy }
+
+  tests:
+    build: { context: ., target: test }
+    profiles: [tests]
+    environment: *db-env
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  postgres_data:

@@ -1,0 +1,19 @@
+FROM python:3.13-slim AS base
+COPY --from=ghcr.io/astral-sh/uv:0.9.7 /uv /bin/uv
+WORKDIR /app
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-dev
+COPY alembic.ini ./
+COPY migrations ./migrations
+COPY src ./src
+
+FROM base AS test
+RUN uv sync --locked
+COPY tests ./tests
+CMD ["pytest", "-q", "-p", "no:cacheprovider"]
+
+FROM base AS app
+RUN useradd --no-create-home healthbot
+USER healthbot
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --app-dir src --factory healthbot.main:create_app --host 0.0.0.0 --port 8000"]

@@ -1,0 +1,23 @@
+name: Tests
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run tests
+        run: docker compose run --build --rm tests
+      - name: Start the service as in local
+        run: docker compose up --build --detach
+      - name: Check that it answers
+        run: curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8010/health/ready
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
