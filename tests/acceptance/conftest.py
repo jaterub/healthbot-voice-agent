@@ -90,11 +90,11 @@ class Call:
     def __init__(self, client):
         self._client, self.ref = client, str(uuid4())
 
-    def start(self, name: str, **args) -> Future:
+    def start(self, name: str, /, **args) -> Future:
         tools = self._client.app.state.tools
         return self._client.portal.start_task_soon(tools.call, name, args, self.ref)
 
-    def __call__(self, name: str, **args):
+    def __call__(self, name: str, /, **args):
         return self.start(name, **args).result(timeout=20)
 
     def enroll(self, person: dict):
