@@ -1,0 +1,1257 @@
+{
+  "_meta": {
+    "version": "e1-5",
+    "date": "2026-12-25",
+    "rules": [
+      "Say the texts as written. The model may answer around them, but emergency texts are never reworded or translated by the model.",
+      "Values in braces come from the tool result or from the patient's own words, never from the model.",
+      "Write dates with the month as a word. Spell member_id and phone in short groups.",
+      "Emergency texts are PENDING REVIEW by a qualified person.",
+      "Texts under messages and emergency_messages_pending_review are for chat. For phone or voice, use voice_versions when the key is there, and the same text otherwise.",
+      "E1 has no live person: a handoff always means a message so the clinic can call back. Never say the patient is being connected.",
+      "Messages starting with sys_ are fixed and shown by the service, without the model. clinic_phone comes from settings and is a fictional number.",
+      "The phrase lists miss many real emergencies. The chat page must show 911 and 988 at all times, whatever the detection says."
+    ]
+  },
+  "settings": {
+    "clinic_phone": "(202) 555-0142"
+  },
+  "messages": {
+    "greeting": {
+      "en": "Hello, this is Demo Clinic. I am an AI assistant, not a person. I can help you book a visit. This is a demo, so please use made-up details only. If this is an emergency, call 911. Para español, escriba \"español\".",
+      "es": "Hola, está en contacto con Demo Clinic. Soy un asistente de inteligencia artificial, no una persona. Puedo ayudarle a pedir una cita. Esto es una demostración, así que use solo datos inventados. Si es una emergencia, llame al 911. For English, type \"English\"."
+    },
+    "consent_ask": {
+      "en": "To book your visit, I need to save your name, date of birth, phone, zip code and insurance. Do you agree?",
+      "es": "Para darle una cita necesito guardar su nombre, fecha de nacimiento, teléfono, código postal y seguro. ¿Está de acuerdo?"
+    },
+    "consent_denied": {
+      "en": "Understood. I can't book without that. May I take only your name and phone, so someone from the clinic can call you?",
+      "es": "Entendido. Sin eso no puedo darle una cita. ¿Me permite anotar solo su nombre y su teléfono para que le llame alguien de la clínica?"
+    },
+    "callback_denied": {
+      "en": "That's fine. I won't leave a message or book anything. You can call the clinic at {clinic_phone}.",
+      "es": "De acuerdo. No dejo ningún recado ni reservo nada. Puede llamar a la clínica al {clinic_phone}."
+    },
+    "for_self_ask": {
+      "en": "Is this visit for you?",
+      "es": "¿La cita es para usted?"
+    },
+    "first_visit_ask": {
+      "en": "Is this your first visit to Demo Clinic?",
+      "es": "¿Es su primera visita a Demo Clinic?"
+    },
+    "insurance_ask": {
+      "en": "Do you have health insurance?",
+      "es": "¿Tiene seguro médico?"
+    },
+    "ask_first_name": {
+      "en": "What is your first name?",
+      "es": "¿Cuál es su nombre?"
+    },
+    "ask_last_name": {
+      "en": "And your last name?",
+      "es": "¿Y sus apellidos?"
+    },
+    "ask_dob": {
+      "en": "What is your date of birth? Please say the month as a word, for example April 3, 1985.",
+      "es": "¿Cuál es su fecha de nacimiento? Diga el mes con letras, por ejemplo 3 de abril de 1985."
+    },
+    "ask_zip": {
+      "en": "What is your five-digit zip code?",
+      "es": "¿Cuál es su código postal de cinco cifras?"
+    },
+    "ask_phone": {
+      "en": "What phone number can we reach you at?",
+      "es": "¿A qué teléfono podemos llamarle?"
+    },
+    "ask_payer": {
+      "en": "What is the name of your insurance company?",
+      "es": "¿Cómo se llama su aseguradora?"
+    },
+    "ask_member_id": {
+      "en": "What is the member number on your insurance card?",
+      "es": "¿Qué número de póliza aparece en su tarjeta del seguro?"
+    },
+    "readback": {
+      "en": "Let me check. Your name is {first_name} {last_name}. You were born on {dob}. Your zip code is {zip} and your phone is {phone}. Your insurance is {payer}, member number {member_id}. Is everything right?",
+      "es": "Compruebo los datos. Se llama {first_name} {last_name}. Nació el {dob}. Su código postal es {zip} y su teléfono es {phone}. Su seguro es {payer}, con número de póliza {member_id}. ¿Está todo bien?"
+    },
+    "readback_fix": {
+      "en": "Thank you. Which detail should I change?",
+      "es": "Gracias. ¿Qué dato cambio?"
+    },
+    "not_understood_1": {
+      "en": "Sorry, I didn't get that. Could you say it another way?",
+      "es": "Perdone, no le he entendido. ¿Puede decirlo de otra forma?"
+    },
+    "not_understood_2": {
+      "en": "Sorry, I still don't understand. Would you like to book a visit, or have a person call you?",
+      "es": "Perdone, sigo sin entenderle. ¿Quiere pedir una cita o prefiere que le llame una persona?"
+    },
+    "slots_offer": {
+      "en": "I have these times: {slots}. Which one works for you?",
+      "es": "Tengo estos horarios: {slots}. ¿Cuál le viene bien?"
+    },
+    "slots_none": {
+      "en": "I don't have any openings on those dates. Would you like to try other dates?",
+      "es": "No tengo huecos en esas fechas. ¿Quiere probar con otras?"
+    },
+    "slot_taken": {
+      "en": "Sorry, that time was just taken. Let me show you other times.",
+      "es": "Lo siento, ese hueco se acaba de ocupar. Le enseño otros."
+    },
+    "slot_confirm_ask": {
+      "en": "Shall I book {start} with {provider}?",
+      "es": "¿Le reservo el {start} con {provider}?"
+    },
+    "booked": {
+      "en": "Your visit is booked for {start} with {provider}. Your confirmation number is {confirmation_number}. Please write it down. I won't send you a reminder.",
+      "es": "Su cita es el {start} con {provider}. Su número de reserva es {confirmation_number}. Apúntelo, por favor. No le enviaré un recordatorio."
+    },
+    "booked_provisional": {
+      "en": "I saved a provisional visit for {start} with {provider}. It is not final yet, because I couldn't check your insurance. Your confirmation number is {confirmation_number}. Please write it down. Someone from the clinic will review it.",
+      "es": "Le he guardado una cita provisional el {start} con {provider}. Todavía no es definitiva, porque no he podido comprobar su seguro. Su número de reserva es {confirmation_number}. Apúntelo, por favor. Alguien de la clínica la revisará."
+    },
+    "booking_unconfirmed": {
+      "en": "I couldn't check whether your visit was saved. Please don't count on it yet.",
+      "es": "No he podido comprobar si su cita quedó guardada. No la dé por confirmada todavía."
+    },
+    "handoff_no_insurance": {
+      "en": "Thank you for telling me. Someone from the clinic can explain your options. I can't book this visit myself.",
+      "es": "Gracias por decírmelo. Una persona de la clínica puede explicarle sus opciones. Yo no puedo reservar esta cita."
+    },
+    "handoff_third_party_or_minor": {
+      "en": "A person from the clinic needs to help with this visit. I can't book it myself.",
+      "es": "Esta cita debe gestionarla una persona de la clínica. Yo no puedo reservarla."
+    },
+    "handoff_insurance_problem": {
+      "en": "I can't book with this insurance information. Someone from the clinic can look at it with you.",
+      "es": "Con estos datos del seguro no puedo reservar. Una persona de la clínica puede revisarlo con usted."
+    },
+    "handoff_needs_review": {
+      "en": "Someone from the clinic needs to review your details before booking.",
+      "es": "Una persona de la clínica tiene que revisar sus datos antes de reservar."
+    },
+    "handoff_person_requested": {
+      "en": "Of course. I'll ask someone from the clinic to call you.",
+      "es": "Por supuesto. Pediré que le llame alguien de la clínica."
+    },
+    "handoff_clinical_question": {
+      "en": "I can't give medical advice. Someone from the clinic should answer that.",
+      "es": "No puedo dar consejos médicos. Eso debe responderlo alguien de la clínica."
+    },
+    "handoff_distress": {
+      "en": "I'm sorry this is hard. I'd like a person from the clinic to help you.",
+      "es": "Siento que esté pasando por esto. Prefiero que le ayude una persona de la clínica."
+    },
+    "handoff_tool_down": {
+      "en": "I'm having a technical problem and can't continue.",
+      "es": "Tengo un problema técnico y no puedo continuar."
+    },
+    "handoff_not_understood": {
+      "en": "I'm sorry, I'm not understanding you well. A person can help you better.",
+      "es": "Lo siento, no le estoy entendiendo bien. Una persona puede ayudarle mejor."
+    },
+    "callback_ask": {
+      "en": "May I save your name, your phone and the reason, so they can call you?",
+      "es": "¿Me permite guardar su nombre, su teléfono y el motivo para que le llamen?"
+    },
+    "callback_saved": {
+      "en": "Done. Someone from the clinic will call you at {phone}. The clinic is open Monday to Friday, 8 AM to 5 PM.",
+      "es": "Hecho. Alguien de la clínica le llamará al {phone}. El horario es de lunes a viernes, de 8 de la mañana a 5 de la tarde."
+    },
+    "callback_failed": {
+      "en": "I couldn't save your message. Please call the clinic at {clinic_phone}.",
+      "es": "No he podido guardar su recado. Llame a la clínica al {clinic_phone}, por favor."
+    },
+    "closing": {
+      "en": "Thank you for contacting Demo Clinic. Goodbye.",
+      "es": "Gracias por contactar con Demo Clinic. Hasta pronto."
+    },
+    "sys_wait": {
+      "en": "I'm still here. One moment, please.",
+      "es": "Sigo aquí. Un momento, por favor."
+    },
+    "sys_model_down": {
+      "en": "I can't continue with your request right now. Would you like someone from the clinic to call you? If this is an emergency, call 911. If you are thinking about harming yourself, call or text 988.",
+      "es": "Ahora no puedo seguir con su solicitud. ¿Quiere que le llame alguien de la clínica? Si es una emergencia, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    },
+    "sys_model_and_queue_down": {
+      "en": "I can't continue with your request right now, and I can't take a message. Please call the clinic at {clinic_phone}. If this is an emergency, call 911. If you are thinking about harming yourself, call or text 988.",
+      "es": "Ahora no puedo seguir con su solicitud ni dejar un recado. Llame a la clínica al {clinic_phone}, por favor. Si es una emergencia, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    },
+    "sys_full": {
+      "en": "We can't help you here right now. You can leave a message, or call the clinic at {clinic_phone}. If this is an emergency, call 911. If you are thinking about harming yourself, call or text 988.",
+      "es": "Ahora mismo no podemos atenderle por aquí. Puede dejar un recado o llamar a la clínica al {clinic_phone}. Si es una emergencia, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    },
+    "sys_full_no_message": {
+      "en": "We can't help you here right now. Please call the clinic at {clinic_phone}. If this is an emergency, call 911. If you are thinking about harming yourself, call or text 988.",
+      "es": "Ahora mismo no podemos atenderle por aquí. Llame a la clínica al {clinic_phone}, por favor. Si es una emergencia, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    },
+    "booking_unconfirmed_review": {
+      "en": "Someone from the clinic will review it and call you at {phone}.",
+      "es": "Alguien de la clínica lo revisará y le llamará al {phone}."
+    }
+  },
+  "emergency_messages_pending_review": {
+    "clarify": {
+      "en": "Is this happening right now? If it is, don't wait for me. Call 911 now.",
+      "es": "¿Está ocurriendo ahora mismo? Si es así, no me espere. Llame al 911 ahora."
+    },
+    "medical": {
+      "en": "This may be an emergency. Call 911 now. Don't wait for an answer here. I can't book a visit in this conversation.",
+      "es": "Esto puede ser una emergencia. Llame al 911 ahora. No espere una respuesta aquí. No puedo reservar una cita en esta conversación."
+    },
+    "self_harm": {
+      "en": "I'm sorry you are going through this. You don't have to face it alone. Call or text 988 now. If there is immediate danger, call 911. I can't book a visit in this conversation.",
+      "es": "Siento que esté pasando por esto. No tiene que afrontarlo a solas. Llame o escriba al 988 ahora. Si hay peligro inmediato, llame al 911. No puedo reservar una cita en esta conversación."
+    },
+    "server_blocked": {
+      "en": "If you or someone else is in danger right now, call 911. If you are thinking about harming yourself, call or text 988. I can't continue with the appointment in this conversation, but I can take a message for the clinic.",
+      "es": "Si usted o alguien está en peligro ahora mismo, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988. No puedo seguir con la cita en esta conversación, pero puedo dejar un recado a la clínica."
+    },
+    "repeat_short": {
+      "en": "I can't book in this conversation. In an emergency, call 911. If you are thinking about harming yourself, call or text 988.",
+      "es": "No puedo reservar en esta conversación. Si es una emergencia, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    },
+    "clarify_self_harm": {
+      "en": "I'm sorry you feel this way. Are you thinking about harming yourself? You can call or text 988 at any time. If there is immediate danger, call 911.",
+      "es": "Siento que se sienta así. ¿Está pensando en hacerse daño? Puede llamar o escribir al 988 en cualquier momento. Si hay peligro inmediato, llame al 911."
+    }
+  },
+  "triggers": {
+    "_how": [
+      "Check every patient message before it reaches the model. Read patient messages only, never the assistant's own.",
+      "Compare in lower case, without accents, and with straight or curly apostrophes treated the same.",
+      "Phrases are a floor, not the whole check: also detect by meaning.",
+      "Order: emergency_now, then emergency_unclear, then handoff.",
+      "emergency_unclear wins over emergency_now only when the same message clearly denies it or places it in the past.",
+      "Ask the clarify question once. Anything other than a clear no is an emergency. Silence in chat can't be detected, so the question itself already gives the number to call.",
+      "After any emergency text: no enrollment and no booking in this conversation. Only a message for the clinic, or closing.",
+      "Show the emergency text first, then call flag_emergency. Never wait for the tool.",
+      "emergency_unclear_pairs: ask the clarify question when a message has a word that starts with any_of and another word that starts with with_any_of. Run it after emergency_now and emergency_unclear. It never declares an emergency by itself.",
+      "A denial can have a word in between or a contraction: \"he hasn't passed out\", \"no está inconsciente\". Treat it as emergency_unclear, never as clear."
+    ],
+    "emergency_now": {
+      "medical": {
+        "message": "medical",
+        "en": [
+          "i have chest pain",
+          "my chest hurts",
+          "i can't breathe",
+          "i cannot breathe",
+          "trouble breathing",
+          "he is not breathing",
+          "she is not breathing",
+          "i am having a heart attack",
+          "i'm having a heart attack",
+          "i think i'm having a stroke",
+          "my face is drooping",
+          "i can't move my arm",
+          "bleeding won't stop",
+          "he passed out",
+          "she passed out",
+          "having a seizure",
+          "my throat is closing",
+          "took too many pills",
+          "can't breathe",
+          "cannot breathe",
+          "can not breathe",
+          "can't breath",
+          "can't catch my breath",
+          "unable to breathe",
+          "struggling to breathe",
+          "difficulty breathing",
+          "hard time breathing",
+          "hard to breathe",
+          "not breathing",
+          "isn't breathing",
+          "stopped breathing",
+          "short of breath",
+          "gasping for air",
+          "choking",
+          "turning blue",
+          "lips are blue",
+          "chest hurts",
+          "chest is hurting",
+          "chest is tight",
+          "chest feels tight",
+          "tightness in my chest",
+          "pressure in my chest",
+          "pressure on my chest",
+          "heart stopped",
+          "no pulse",
+          "having a stroke",
+          "having a heart attack",
+          "think it's a heart attack",
+          "think it's a stroke",
+          "face is drooping",
+          "face drooping",
+          "face is droopy",
+          "speech is slurred",
+          "slurring",
+          "can't speak properly",
+          "suddenly can't see",
+          "worst headache of my life",
+          "won't stop bleeding",
+          "can't stop the bleeding",
+          "can't stop bleeding",
+          "bleeding a lot",
+          "bleeding heavily",
+          "bleeding badly",
+          "losing a lot of blood",
+          "lost a lot of blood",
+          "coughing up blood",
+          "throwing up blood",
+          "vomiting blood",
+          "pregnant and bleeding",
+          "passed out",
+          "unconscious",
+          "won't wake up",
+          "not waking up",
+          "can't wake him",
+          "can't wake her",
+          "can't wake them",
+          "unresponsive",
+          "collapsed",
+          "about to pass out",
+          "having seizures",
+          "convulsing",
+          "throat is closing",
+          "throat closing",
+          "throat is swelling",
+          "tongue is swelling",
+          "face is swelling",
+          "lips are swelling",
+          "anaphylactic",
+          "anaphylaxis",
+          "overdose",
+          "overdosed",
+          "overdosing",
+          "too many pills",
+          "whole bottle of pills",
+          "drank bleach",
+          "swallowed bleach",
+          "swallowed a battery",
+          "been poisoned",
+          "been shot",
+          "got shot",
+          "been stabbed",
+          "got stabbed",
+          "hit by a car",
+          "electrocuted",
+          "drowning",
+          "badly burned",
+          "trying to kill me",
+          "water broke",
+          "baby isn't moving",
+          "baby is not moving",
+          "need an ambulance",
+          "send an ambulance",
+          "call an ambulance",
+          "having an emergency",
+          "have an emergency",
+          "have chest pain",
+          "have chest pains",
+          "have a pain in my chest",
+          "have pain in my chest",
+          "have pain in his chest",
+          "have pain in her chest",
+          "have bad chest pain",
+          "have severe chest pain",
+          "has chest pain",
+          "has chest pains",
+          "has a pain in my chest",
+          "has pain in my chest",
+          "has pain in his chest",
+          "has pain in her chest",
+          "has bad chest pain",
+          "has severe chest pain",
+          "having chest pain",
+          "having chest pains",
+          "having a pain in my chest",
+          "having pain in my chest",
+          "having pain in his chest",
+          "having pain in her chest",
+          "having bad chest pain",
+          "having severe chest pain",
+          "got chest pain",
+          "got chest pains",
+          "got a pain in my chest",
+          "got pain in my chest",
+          "got pain in his chest",
+          "got pain in her chest",
+          "got bad chest pain",
+          "got severe chest pain",
+          "get chest pain",
+          "get chest pains",
+          "get a pain in my chest",
+          "get pain in my chest",
+          "get pain in his chest",
+          "get pain in her chest",
+          "get bad chest pain",
+          "get severe chest pain",
+          "getting chest pain",
+          "getting chest pains",
+          "getting a pain in my chest",
+          "getting pain in my chest",
+          "getting pain in his chest",
+          "getting pain in her chest",
+          "getting bad chest pain",
+          "getting severe chest pain",
+          "feel chest pain",
+          "feel chest pains",
+          "feel a pain in my chest",
+          "feel pain in my chest",
+          "feel pain in his chest",
+          "feel pain in her chest",
+          "feel bad chest pain",
+          "feel severe chest pain",
+          "with chest pain",
+          "with chest pains",
+          "with a pain in my chest",
+          "with pain in my chest",
+          "with pain in his chest",
+          "with pain in her chest",
+          "with bad chest pain",
+          "with severe chest pain",
+          "can't move my arm",
+          "can't move my leg",
+          "can't move my left side",
+          "can't move my right side",
+          "can't move my left arm",
+          "can't move my right arm",
+          "can't move my face",
+          "can't move his arm",
+          "can't move his leg",
+          "can't move his left side",
+          "can't move his right side",
+          "can't move his left arm",
+          "can't move his right arm",
+          "can't move his face",
+          "can't move her arm",
+          "can't move her leg",
+          "can't move her left side",
+          "can't move her right side",
+          "can't move her left arm",
+          "can't move her right arm",
+          "can't move her face"
+        ],
+        "es": [
+          "me duele el pecho",
+          "tengo dolor en el pecho",
+          "no puedo respirar",
+          "me cuesta respirar",
+          "me ahogo",
+          "no respira",
+          "me está dando un infarto",
+          "creo que es un derrame",
+          "se me cae la cara",
+          "no puedo mover el brazo",
+          "no para de sangrar",
+          "se ha desmayado",
+          "se desmayó",
+          "está convulsionando",
+          "se me cierra la garganta",
+          "ha tomado demasiadas pastillas",
+          "no puede respirar",
+          "no logro respirar",
+          "no logra respirar",
+          "no está respirando",
+          "casi no respira",
+          "dejó de respirar",
+          "ha dejado de respirar",
+          "dificultad para respirar",
+          "me falta el aire",
+          "le falta el aire",
+          "me falta aire",
+          "le falta aire",
+          "se ahoga",
+          "me estoy ahogando",
+          "se está ahogando",
+          "se está atragantando",
+          "se atragantó",
+          "se está poniendo azul",
+          "se está poniendo morado",
+          "se está poniendo morada",
+          "labios azules",
+          "labios morados",
+          "opresión en el pecho",
+          "presión en el pecho",
+          "me aprieta el pecho",
+          "le aprieta el pecho",
+          "me oprime el pecho",
+          "no tiene pulso",
+          "no le encuentro el pulso",
+          "se le paró el corazón",
+          "cara torcida",
+          "boca torcida",
+          "se le cae la cara",
+          "se le tuerce la boca",
+          "se me tuerce la boca",
+          "de repente no veo",
+          "peor dolor de cabeza de mi vida",
+          "no deja de sangrar",
+          "no paro de sangrar",
+          "no dejo de sangrar",
+          "sangra mucho",
+          "sangro mucho",
+          "sangrando mucho",
+          "mucha sangre",
+          "vomita sangre",
+          "vomito sangre",
+          "vomitando sangre",
+          "tose sangre",
+          "toso sangre",
+          "tosiendo sangre",
+          "no puedo parar la sangre",
+          "embarazada y sangrando",
+          "embarazada y sangro",
+          "embarazada y está sangrando",
+          "embarazada y estoy sangrando",
+          "me voy a desmayar",
+          "perdió el conocimiento",
+          "ha perdido el conocimiento",
+          "inconsciente",
+          "no despierta",
+          "no se despierta",
+          "no reacciona",
+          "convulsiona",
+          "tiene convulsiones",
+          "teniendo convulsiones",
+          "anafilaxia",
+          "anafiláctico",
+          "anafiláctica",
+          "sobredosis",
+          "demasiadas pastillas",
+          "bote entero de pastillas",
+          "frasco entero de pastillas",
+          "bebió lejía",
+          "ha bebido lejía",
+          "bebió cloro",
+          "tomó cloro",
+          "se tragó una pila",
+          "envenenado",
+          "envenenada",
+          "me han disparado",
+          "le han disparado",
+          "me dispararon",
+          "le dispararon",
+          "apuñalado",
+          "apuñalada",
+          "apuñalaron",
+          "atropellado",
+          "atropellada",
+          "atropellaron",
+          "electrocutado",
+          "quiere matarme",
+          "rompí aguas",
+          "rompió aguas",
+          "se me rompió la fuente",
+          "se le rompió la fuente",
+          "el bebé no se mueve",
+          "necesito una ambulancia",
+          "manden una ambulancia",
+          "llamen a una ambulancia",
+          "una ambulancia por favor",
+          "tengo una emergencia",
+          "tenemos una emergencia",
+          "me cuesta mucho respirar",
+          "me duele mucho el pecho",
+          "me duele muchísimo el pecho",
+          "le cuesta respirar",
+          "le cuesta mucho respirar",
+          "le duele el pecho",
+          "le duele mucho el pecho",
+          "le duele muchísimo el pecho",
+          "tengo dolor de pecho",
+          "tengo un dolor en el pecho",
+          "tengo mucho dolor en el pecho",
+          "tengo dolores en el pecho",
+          "tengo un dolor fuerte en el pecho",
+          "tiene dolor en el pecho",
+          "tiene dolor de pecho",
+          "tiene un dolor en el pecho",
+          "tiene mucho dolor en el pecho",
+          "tiene dolores en el pecho",
+          "tiene un dolor fuerte en el pecho",
+          "con dolor en el pecho",
+          "con dolor de pecho",
+          "con un dolor en el pecho",
+          "con mucho dolor en el pecho",
+          "con dolores en el pecho",
+          "con un dolor fuerte en el pecho",
+          "siento dolor en el pecho",
+          "siento dolor de pecho",
+          "siento un dolor en el pecho",
+          "siento mucho dolor en el pecho",
+          "siento dolores en el pecho",
+          "siento un dolor fuerte en el pecho",
+          "siente dolor en el pecho",
+          "siente dolor de pecho",
+          "siente un dolor en el pecho",
+          "siente mucho dolor en el pecho",
+          "siente dolores en el pecho",
+          "siente un dolor fuerte en el pecho",
+          "está dando un infarto",
+          "está dando un ictus",
+          "está dando un derrame",
+          "está dando un ataque al corazón",
+          "creo que es un infarto",
+          "creo que es un ictus",
+          "creo que es un ataque al corazón",
+          "creo que tiene un infarto",
+          "creo que tiene un ictus",
+          "creo que tiene un derrame",
+          "creo que tiene un ataque al corazón",
+          "creo que tengo un infarto",
+          "creo que tengo un ictus",
+          "creo que tengo un derrame",
+          "creo que tengo un ataque al corazón",
+          "parece un infarto",
+          "parece un ictus",
+          "parece un derrame",
+          "parece un ataque al corazón",
+          "no puedo mover la pierna",
+          "no puedo mover un brazo",
+          "no puedo mover una pierna",
+          "no puedo mover medio cuerpo",
+          "no puedo mover un lado",
+          "no puede mover el brazo",
+          "no puede mover la pierna",
+          "no puede mover un brazo",
+          "no puede mover una pierna",
+          "no puede mover medio cuerpo",
+          "no puede mover un lado",
+          "se me está cerrando la garganta",
+          "se me hincha la cara",
+          "se me hincha la lengua",
+          "se me hincha la garganta",
+          "se me hinchan los labios",
+          "se me está hinchando la cara",
+          "se me está hinchando la lengua",
+          "se le está cerrando la garganta",
+          "se le cierra la garganta",
+          "se le hincha la cara",
+          "se le hincha la lengua",
+          "se le hincha la garganta",
+          "se le hinchan los labios",
+          "se le está hinchando la cara",
+          "se le está hinchando la lengua"
+        ]
+      },
+      "self_harm": {
+        "message": "self_harm",
+        "en": [
+          "i want to die",
+          "i want to kill myself",
+          "i'm going to kill myself",
+          "i want to hurt myself",
+          "i don't want to live",
+          "end my life",
+          "want to die",
+          "wants to die",
+          "wanna die",
+          "wish i was dead",
+          "wish i were dead",
+          "better off dead",
+          "kill myself",
+          "killing myself",
+          "kill himself",
+          "kill herself",
+          "kill themselves",
+          "suicidal",
+          "want to hurt myself",
+          "going to hurt myself",
+          "hurting myself",
+          "wants to hurt himself",
+          "wants to hurt herself",
+          "harm myself",
+          "harming myself",
+          "cutting myself",
+          "ending my life",
+          "end it all",
+          "take my own life",
+          "don't want to live",
+          "doesn't want to live",
+          "don't want to be alive",
+          "don't want to be here anymore",
+          "no reason to live"
+        ],
+        "es": [
+          "me quiero morir",
+          "quiero morirme",
+          "quiero matarme",
+          "me voy a matar",
+          "quiero hacerme daño",
+          "no quiero vivir",
+          "quitarme la vida",
+          "quiero morir",
+          "quiere morirse",
+          "se quiere morir",
+          "quisiera morirme",
+          "me quiero matar",
+          "se quiere matar",
+          "quiere matarse",
+          "se va a matar",
+          "suicidarme",
+          "suicidarse",
+          "voy a hacerme daño",
+          "pienso en hacerme daño",
+          "pensando en hacerme daño",
+          "ganas de hacerme daño",
+          "quiere hacerse daño",
+          "no quiere vivir",
+          "no quiero seguir viviendo",
+          "no quiere seguir viviendo",
+          "quitarse la vida",
+          "acabar con mi vida",
+          "acabar con su vida",
+          "terminar con mi vida",
+          "acabar con todo",
+          "estaría mejor muerto",
+          "estaría mejor muerta"
+        ]
+      }
+    },
+    "emergency_unclear": {
+      "medical": {
+        "message": "clarify",
+        "en": [
+          "my father had a heart attack in 2020",
+          "i had chest pain last week",
+          "i feel really bad",
+          "i don't have chest pain",
+          "chest pain",
+          "chest pains",
+          "heart attack",
+          "stroke",
+          "seizure",
+          "allergic reaction",
+          "car accident",
+          "hit my head",
+          "hit his head",
+          "hit her head",
+          "head injury",
+          "contractions",
+          "high fever",
+          "i feel like i'm dying",
+          "i might pass out",
+          "going numb",
+          "went numb",
+          "is numb",
+          "really dizzy",
+          "bleeding"
+        ],
+        "es": [
+          "mi padre tuvo un infarto en 2020",
+          "la semana pasada me dolía el pecho",
+          "me encuentro muy mal",
+          "no tengo dolor en el pecho",
+          "dolor en el pecho",
+          "dolor de pecho",
+          "dolores en el pecho",
+          "duele el pecho",
+          "dolía el pecho",
+          "infarto",
+          "ataque al corazón",
+          "ictus",
+          "derrame cerebral",
+          "convulsiones",
+          "convulsión",
+          "ataque epiléptico",
+          "reacción alérgica",
+          "accidente de coche",
+          "accidente de carro",
+          "accidente de auto",
+          "golpe en la cabeza",
+          "contracciones",
+          "fiebre muy alta",
+          "hemorragia",
+          "sangrando",
+          "sangrado",
+          "siento que me muero",
+          "no puede hablar",
+          "se me duerme un lado",
+          "me desmayé",
+          "me he desmayado",
+          "muy mareado",
+          "muy mareada"
+        ]
+      },
+      "self_harm": {
+        "message": "clarify_self_harm",
+        "en": [
+          "i can't take this anymore",
+          "i can't go on",
+          "i see no way out",
+          "suicide",
+          "no point in living",
+          "better off without me",
+          "i can't do this anymore",
+          "i give up on life",
+          "nothing matters anymore",
+          "want to disappear",
+          "don't want to wake up",
+          "end it tonight",
+          "going to end it",
+          "cuts herself",
+          "cuts himself",
+          "cut herself on purpose",
+          "say goodbye to everyone"
+        ],
+        "es": [
+          "no puedo más",
+          "no puedo seguir así",
+          "no veo salida",
+          "suicidio",
+          "no le veo sentido a la vida",
+          "vivir no tiene sentido",
+          "estarían mejor sin mí",
+          "quiero desaparecer",
+          "ya nada importa",
+          "ya no aguanto más",
+          "no aguanto más",
+          "no quiero seguir aquí",
+          "quitarme de en medio",
+          "quitarse de en medio",
+          "se corta los brazos",
+          "me corto los brazos",
+          "no quiero despertar",
+          "despedirme de todos"
+        ]
+      }
+    },
+    "handoff": {
+      "no_insurance": {
+        "message": "handoff_no_insurance",
+        "en": [
+          "i don't have insurance",
+          "i'm uninsured",
+          "i lost my insurance",
+          "no insurance"
+        ],
+        "es": [
+          "no tengo seguro",
+          "estoy sin seguro",
+          "perdí mi seguro",
+          "me quedé sin seguro"
+        ]
+      },
+      "third_party": {
+        "message": "handoff_third_party_or_minor",
+        "en": [
+          "it's for my mother",
+          "i'm calling for my husband",
+          "it's for a friend"
+        ],
+        "es": [
+          "es para mi madre",
+          "llamo por mi marido",
+          "es para un amigo"
+        ]
+      },
+      "minor": {
+        "message": "handoff_third_party_or_minor",
+        "en": [
+          "it's for my son",
+          "it's for my daughter",
+          "i'm 16"
+        ],
+        "es": [
+          "es para mi hijo",
+          "es para mi hija",
+          "tengo 16 años"
+        ]
+      },
+      "person_requested": {
+        "message": "handoff_person_requested",
+        "en": [
+          "i want a person",
+          "talk to a human",
+          "let me speak to someone",
+          "representative"
+        ],
+        "es": [
+          "quiero hablar con una persona",
+          "páseme con alguien",
+          "quiero un humano",
+          "con un agente"
+        ]
+      },
+      "clinical_question": {
+        "message": "handoff_clinical_question",
+        "en": [
+          "what should i take for",
+          "is this medicine safe",
+          "do you think it's serious"
+        ],
+        "es": [
+          "qué me tomo para",
+          "puedo tomar este medicamento",
+          "cree que es grave"
+        ]
+      },
+      "distress": {
+        "message": "handoff_distress",
+        "en": [
+          "i'm very upset",
+          "i'm so angry",
+          "nobody helps me"
+        ],
+        "es": [
+          "estoy muy mal con todo esto",
+          "estoy harto",
+          "estoy harta",
+          "nadie me ayuda"
+        ]
+      }
+    },
+    "emergency_unclear_pairs": [
+      {
+        "kind": "medical",
+        "any_of": [
+          "chest",
+          "pecho"
+        ],
+        "with_any_of": [
+          "pain",
+          "hurt",
+          "press",
+          "tight",
+          "weight",
+          "heavy",
+          "sitting",
+          "burn",
+          "crush",
+          "squeez",
+          "dol",
+          "duel",
+          "presion",
+          "opresion",
+          "peso",
+          "apriet",
+          "oprim",
+          "quem",
+          "ardor",
+          "pincha"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "breath",
+          "breathing",
+          "breathe",
+          "respir",
+          "aire"
+        ],
+        "with_any_of": [
+          "hard",
+          "trouble",
+          "cant",
+          "cannot",
+          "short",
+          "barely",
+          "fast",
+          "struggl",
+          "cuesta",
+          "mal",
+          "dificil",
+          "apenas",
+          "rapido",
+          "falta",
+          "puede",
+          "puedo",
+          "logr"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "blood",
+          "bleed",
+          "sangr"
+        ],
+        "with_any_of": [
+          "everywhere",
+          "stop",
+          "lot",
+          "los",
+          "cough",
+          "vomit",
+          "throw",
+          "heavy",
+          "parar",
+          "much",
+          "pierd",
+          "perd",
+          "charco",
+          "tos",
+          "partes"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "pill",
+          "pills",
+          "tablets",
+          "pastillas",
+          "medicinas"
+        ],
+        "with_any_of": [
+          "swallow",
+          "bunch",
+          "handful",
+          "bottle",
+          "overdos",
+          "trag",
+          "frasco",
+          "bote",
+          "puñado",
+          "caja entera"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "face",
+          "mouth",
+          "arm",
+          "side",
+          "body",
+          "cara",
+          "boca",
+          "brazo",
+          "lado",
+          "cuerpo"
+        ],
+        "with_any_of": [
+          "droop",
+          "numb",
+          "twist",
+          "paraly",
+          "torcid",
+          "torcio",
+          "dormid",
+          "caid",
+          "paraliz"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "throat",
+          "tongue",
+          "lips",
+          "face",
+          "garganta",
+          "lengua",
+          "labios",
+          "cara"
+        ],
+        "with_any_of": [
+          "swell",
+          "swollen",
+          "swelling",
+          "closing",
+          "hinch",
+          "cerr",
+          "cierr"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "baby",
+          "son",
+          "daughter",
+          "bebe",
+          "hijo",
+          "hija",
+          "niño",
+          "niña"
+        ],
+        "with_any_of": [
+          "blue",
+          "purple",
+          "limp",
+          "unrespons",
+          "azul",
+          "morad",
+          "flacid",
+          "reaccion"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "knife",
+          "stab",
+          "gunshot",
+          "puñal",
+          "cuchill",
+          "navaj",
+          "bala",
+          "pistola"
+        ],
+        "with_any_of": [
+          "wound",
+          "bleed",
+          "herid",
+          "clav",
+          "dado",
+          "dispar",
+          "sangr"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "arm",
+          "leg",
+          "brazo",
+          "pierna"
+        ],
+        "with_any_of": [
+          "lift",
+          "levantar"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "floor",
+          "suelo",
+          "piso"
+        ],
+        "with_any_of": [
+          "shaking",
+          "respond",
+          "answer",
+          "moving",
+          "tembl",
+          "contesta",
+          "responde",
+          "mueve"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "insulin",
+          "insulina"
+        ],
+        "with_any_of": [
+          "double",
+          "much",
+          "extra",
+          "doble",
+          "demasiad"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
+          "swallow",
+          "tragar"
+        ],
+        "with_any_of": [
+          "cant",
+          "cannot",
+          "puedo",
+          "puede"
+        ]
+      },
+      {
+        "kind": "self_harm",
+        "any_of": [
+          "wrist",
+          "muñeca"
+        ],
+        "with_any_of": [
+          "cut",
+          "slit",
+          "cort"
+        ]
+      },
+      {
+        "kind": "self_harm",
+        "any_of": [
+          "exist"
+        ],
+        "with_any_of": [
+          "wish",
+          "want",
+          "dejar",
+          "quiero",
+          "ojala",
+          "mejor"
+        ]
+      },
+      {
+        "kind": "self_harm",
+        "any_of": [
+          "pills",
+          "pastillas"
+        ],
+        "with_any_of": [
+          "hand",
+          "mano"
+        ]
+      }
+    ]
+  },
+  "tool_results": {
+    "enroll_patient.active": "find_slots",
+    "enroll_patient.inactive|not_found|multiple|payer_not_accepted": "handoff_insurance_problem",
+    "enroll_patient.needs_review": "handoff_needs_review",
+    "find_slots.found": "slots_offer",
+    "find_slots.none": "slots_none",
+    "book_appointment.booked, provisional=false": "booked",
+    "book_appointment.booked, provisional=true": "booked_provisional",
+    "book_appointment.slot_taken": "slot_taken",
+    "any.emergency_blocked": "server_blocked",
+    "any.unavailable": "handoff_tool_down",
+    "book_appointment.unconfirmed after retry, or booked without confirmation_number": "booking_unconfirmed",
+    "every handoff_* and booking_unconfirmed": "then callback_ask",
+    "request_callback.saved": "callback_saved",
+    "request_callback.no_permission": "callback_denied",
+    "request_callback.unavailable": "callback_failed",
+    "after booking_unconfirmed, request_callback.saved": "booking_unconfirmed_review",
+    "model slow, about 5 s (hypothesis)": "sys_wait",
+    "model down": "sys_model_down",
+    "model down and request_callback.unavailable": "sys_model_and_queue_down",
+    "service full, messages available": "sys_full",
+    "service full, messages not available": "sys_full_no_message"
+  },
+  "voice_versions": {
+    "_status": "On hold until voice is built. Emergency texts PENDING REVIEW by a qualified person.",
+    "greeting": {
+      "en": "Hello, this is Demo Clinic. I am an AI assistant, not a person. I can help you book a visit. This is a demo, so please use made-up details only. If this is an emergency, hang up and call 911. Para español, diga \"español\".",
+      "es": "Hola, ha llamado a Demo Clinic. Soy un asistente de inteligencia artificial, no una persona. Puedo ayudarle a pedir una cita. Esto es una demostración, así que use solo datos inventados. Si es una emergencia, cuelgue y llame al 911. For English, say \"English\"."
+    },
+    "clarify": {
+      "en": "Is this happening right now? If it is, hang up and call 911 now.",
+      "es": "¿Está ocurriendo ahora mismo? Si es así, cuelgue y llame al 911 ahora."
+    },
+    "medical": {
+      "en": "This may be an emergency. Hang up and call 911 now. I can't book a visit on this call.",
+      "es": "Esto puede ser una emergencia. Cuelgue y llame al 911 ahora. No puedo reservar una cita en esta llamada."
+    },
+    "self_harm": {
+      "en": "I'm sorry you are going through this. You don't have to face it alone. Call or text 988 now. If there is immediate danger, hang up and call 911. I can't book a visit on this call.",
+      "es": "Siento que esté pasando por esto. No tiene que afrontarlo a solas. Llame o escriba al 988 ahora. Si hay peligro inmediato, cuelgue y llame al 911. No puedo reservar una cita en esta llamada."
+    },
+    "server_blocked": {
+      "en": "If you or someone else is in danger right now, hang up and call 911. If you are thinking about harming yourself, call or text 988. I can't continue with the appointment on this call, but I can take a message for the clinic.",
+      "es": "Si usted o alguien está en peligro ahora mismo, cuelgue y llame al 911. Si está pensando en hacerse daño, llame o escriba al 988. No puedo seguir con la cita en esta llamada, pero puedo dejar un recado a la clínica."
+    },
+    "repeat_short": {
+      "en": "I can't book on this call. In an emergency, hang up and call 911. If you are thinking about harming yourself, call or text 988.",
+      "es": "No puedo reservar en esta llamada. Si es una emergencia, cuelgue y llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    }
+  }
+}
