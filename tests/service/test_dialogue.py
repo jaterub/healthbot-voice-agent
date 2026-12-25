@@ -106,7 +106,8 @@ def test_the_route_of_a_conversation_is_saved_and_closed(client, chat):
     assert (run["status"], run["result"], run["incomplete"]) == ("handed_off", "callback", False)
     nodes = [step["node"] for step in run["steps"] if step["node"] not in ("assistant", "emergency_check")]
     assert nodes == ["record_consent", "offer_callback", "request_callback"]
-    assert "Luis" not in str(run) and "555" not in json.dumps(run["steps"])
+    # The whole phone: "555" alone also appears in random identifiers and times.
+    assert not re.search(r"Luis|555\W*0124", str(run))
 
 
 def test_conversations_are_closed_when_the_service_stops(local_settings, demo_database):
