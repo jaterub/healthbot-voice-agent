@@ -14,6 +14,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from healthbot.orchestration.dialogue import TextDialogue
+from healthbot.orchestration.messages import text as fixed_text
 from healthbot.orchestration.model import ModelError, ScriptedModel
 from healthbot.orchestration.records import MemoryRunLog
 from healthbot.settings import Settings
@@ -107,6 +108,9 @@ def new_call(client):
     return lambda: Call(client)
 
 
+NOTICES = [fixed_text("sys_model_down", language) for language in ("es", "en")]
+
+
 class Chat:
     """What a patient does on the page. The model does exactly what each message says."""
 
@@ -122,8 +126,10 @@ class Chat:
             f"/api/chat/sessions/{self.ref}/messages", json={"text": text})
         assert response.status_code == 200
         events = [json.loads(line) for line in response.text.splitlines()]
-        assert not any("error" in event for event in events)
-        return [event["message"] for event in events]
+        if "error" in events[-1]:  # the page opens the callback form, after the notice
+            assert events.pop() == {"error": "unavailable"}
+            assert events[-1]["message"] in NOTICES
+        return [event["message"] for event in events]  # an error anywhere else fails here
 
     def leave_message(self, **form) -> dict:
         """The form that the page offers when the conversation cannot continue."""
