@@ -15,7 +15,7 @@ from healthbot.contracts import Send, ToolPort
 
 from .flow import GRAPH_VERSION, STEPS, allowed_steps
 from .graph import READ_BACK, STEP_TIMEOUT_S, Request, build_graph
-from .messages import day, moment, text
+from .messages import day, moment, phone, text
 from .model import VERDICTS, ChatModel, ModelError
 from .prompt import system_prompt
 from .records import NodeRecord, Run, RunEnd, RunLog, now, save
@@ -145,7 +145,8 @@ class TextDialogue:
                     return
             if not s.greeted:
                 s.greeted = True
-                await send(text("greeting", s.language))
+                if s.origin != "chat":  # the chat page greets before the patient writes
+                    await send(text("greeting", s.language))
             if found and not asked_before:
                 s.asked = found.kind
                 question = text("clarify" if found.kind == "medical" else "clarify_self_harm", s.language)
@@ -334,17 +335,17 @@ class TextDialogue:
             await say("server_blocked")
         elif node == "readback":
             details = {name: args[name] for name in READ_BACK}
-            await say("readback", **{**details, "dob": day(args["dob"], s.language)})
+            await say("readback", **{**details, "dob": day(args["dob"], s.language), "phone": phone(args["phone"])})
         elif node == "request_callback" and result == "invalid_arguments":
             return False  # the model asks for the detail again
         elif node == "request_callback":
             if result == "saved":
                 doubt = s.booking_in_doubt
-                await say("booking_unconfirmed_review" if doubt else "callback_saved", phone=args["phone"])
+                await say("booking_unconfirmed_review" if doubt else "callback_saved", phone=phone(args["phone"]))
             else:
                 await say("callback_denied" if result == "no_permission" else "callback_failed")
         elif node == "find_slots" and result == "found":
-            times = "; ".join(f"{moment(x['start'], s.language)}, {x['provider']}" for x in data["slots"])
+            times = "\n".join(f"{moment(x['start'], s.language)}, {x['provider']}" for x in data["slots"])
             await say("slots_offer", slots=times)
         elif node == "find_slots" and result == "none":
             await say("slots_none")

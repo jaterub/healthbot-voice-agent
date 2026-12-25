@@ -72,11 +72,14 @@ def attempt_key(call_ref: str, step: str, args: dict[str, Any]) -> str:
 
 
 def pick_slots(slots: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """A short list to read: first one per day, then the rest."""
+    """A short list to read: first one per day, then others spread over the rest. One per time."""
+    slots = list({str(slot["start"]): slot for slot in reversed(slots)}.values())[::-1]
     first_of_day = {str(slot["start"])[:10]: slot for slot in reversed(slots)}
     days = sorted(first_of_day.values(), key=lambda slot: str(slot["start"]))
     rest = [slot for slot in slots if slot not in days]
-    return sorted((days + rest)[:SLOTS_SHOWN], key=lambda slot: str(slot["start"]))
+    wanted = min(SLOTS_SHOWN - len(days), len(rest))
+    spread = [rest[(i + 1) * len(rest) // wanted - 1] for i in range(wanted)]
+    return sorted((days + spread)[:SLOTS_SHOWN], key=lambda slot: str(slot["start"]))
 
 
 def _complete(request: Request, state: CallState) -> dict[str, Any]:

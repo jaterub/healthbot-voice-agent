@@ -1,6 +1,7 @@
 """Fixed texts, written by the voice area. The emergency ones are pending review by a qualified person."""
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,13 @@ _MONTHS = {
     "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
 }
+
+
+def phone(value: str) -> str:
+    """+12125550111 -> (212) 555-0111. Anything that is not a US number stays as written."""
+    digits = re.sub(r"\D", "", value)
+    us = re.fullmatch(r"1?(\d{3})(\d{3})(\d{4})", digits)
+    return "({}) {}-{}".format(*us.groups()) if us else value
 
 
 def text(name: str, language: str, **values: Any) -> str:
