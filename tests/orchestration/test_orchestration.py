@@ -36,7 +36,11 @@ class Chat:
     async def says(self, words, *actions):
         self.model._actions = list(actions)
         before = len(self.sent)
-        await self.dialogue.turn("call-1", words, self.send)
+        self.error = None
+        try:
+            await self.dialogue.turn("call-1", words, self.send)
+        except ModelError as error:
+            self.error = error.kind
         return self.sent[before:]
 
     async def until_slots(self):
@@ -257,6 +261,7 @@ def test_nothing_is_booked_when_the_screen_fails(failure):
         chat.model.screens = [failure, failure]
         calls = chat.model.calls
         assert await chat.says("la primera", BOOK) == [es("sys_model_down")]
+        assert chat.error
         assert chat.model.calls == calls
         assert chat.clinic.appointments == {}
         await chat.dialogue.leave_message("call-1", "Ana", "+12125550123", True, chat.send)
@@ -411,6 +416,7 @@ async def test_model_down_still_allows_leaving_a_message():
     chat = Chat()
     sent = await chat.says("Hola", ModelError("model_unavailable", True), ModelError("model_unavailable", True))
     assert sent[-1] == es("sys_model_down")
+    assert chat.error == "model_unavailable"  # the page opens the callback form
     assert chat.runs.steps[-1].attempts == 2
     calls = chat.model.calls
     await chat.dialogue.leave_message("call-1", "Ana", "+12125550123", True, chat.send)

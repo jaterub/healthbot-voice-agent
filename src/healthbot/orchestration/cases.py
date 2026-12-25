@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from .demo import DemoClinic
 from .dialogue import TextDialogue
-from .model import Action, ScriptedModel
+from .model import Action, ModelError, ScriptedModel
 from .records import MemoryRunLog, NodeRecord, RunLog
 
 ANA = {
@@ -117,7 +117,10 @@ async def run_case(case_id: str, runs: RunLog | None = None) -> CaseResult:
 
     for patient, _ in case.turns:
         messages.append(("patient", patient))
-        await dialogue.turn(call_ref, patient, send)
+        try:
+            await dialogue.turn(call_ref, patient, send)
+        except ModelError:
+            break  # the patient has already read the notice
 
     nodes = tuple(step.node for step in memory.steps)
     longest = max(len(nodes), len(case.expected_nodes))

@@ -5,7 +5,7 @@ import json
 import re
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, NoReturn
 from uuid import uuid4
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -18,7 +18,7 @@ from .graph import READ_BACK, STEP_TIMEOUT_S, Request, build_graph
 from .messages import day, moment, phone, text
 from .model import VERDICTS, ChatModel, ModelError
 from .prompt import system_prompt
-from .records import NodeRecord, Run, RunEnd, RunLog, now, save
+from .records import ErrorType, NodeRecord, Run, RunEnd, RunLog, now, save
 from .safety import Finding, check, is_clear_no, normalize
 
 TURN_TIMEOUT_S = 15.0  # hypothesis agreed with reliability
@@ -108,6 +108,7 @@ class TextDialogue:
     # -- What the service calls ------------------------------------------------
 
     async def turn(self, call_ref: str, text_in: str, send: Send) -> None:
+        """Raises ModelError after telling the patient that the model is down."""
         s = self.session(call_ref)
         s.turn += 1
         turn, started, clock = s.turn, now(), time.perf_counter()
@@ -159,8 +160,7 @@ class TextDialogue:
                 await s.record(
                     turn, "emergency_check", None, started, clock, technical_status="unavailable", error_type=down
                 )
-                await self._say(s, "sys_model_down", send)
-                return
+                await self._model_down(s, down, send)
             await s.record(turn, "emergency_check", "clear", started, clock)
             await self._converse(s, text_in, turn, send)
 
@@ -238,11 +238,13 @@ class TextDialogue:
     async def _converse(self, s: Session, text_in: str, turn: int, send: Send) -> None:
         s.history.append(HumanMessage(text_in))
         deadline, wrote = time.monotonic() + self.turn_timeout_s, False
+        error: ErrorType = "model_invalid"  # it keeps asking for steps and never answers
         for _ in range(MAX_MODEL_CALLS):
             try:
                 # Leave room for the step the model may ask for.
                 reply = await self._ask_model(s, turn, deadline - self.step_timeout_s, may_retry=not wrote)
-            except ModelError:
+            except ModelError as exc:
+                error = exc.kind
                 break
             if s.emergency:
                 return
@@ -270,7 +272,7 @@ class TextDialogue:
             if said or s.emergency:
                 return
         if not s.emergency:
-            await self._say(s, "sys_model_down", send)
+            await self._model_down(s, error, send)
 
     async def _ask_model(self, s: Session, turn: int, deadline: float, may_retry: bool) -> AIMessage:
         model, started, clock = self._models[s.call_ref], now(), time.perf_counter()
@@ -316,6 +318,11 @@ class TextDialogue:
         message = text(name, s.language, **values)
         await send(message)
         s.history.append(AIMessage(message))
+
+    async def _model_down(self, s: Session, kind: ErrorType, send: Send) -> NoReturn:
+        """The notice, and then an error so that the page opens the callback form."""
+        await self._say(s, "sys_model_down", send)
+        raise ModelError(kind)
 
     async def _say_reply(self, s: Session, reply: AIMessage, send: Send) -> None:
         phase = (await s.state()).get("phase", "start")
