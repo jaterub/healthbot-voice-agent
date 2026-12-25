@@ -364,9 +364,6 @@ class TextDialogue:
         elif node == "record_consent" and result == "unconfirmed":
             await say("handoff_tool_down")
             await say("callback_ask")
-        elif node == "enroll_patient" and result in ("needs_review", "payer_not_accepted"):
-            # The operation has already opened a case with these details.
-            await say(_AFTER_RESULT.get(result, "handoff_insurance_problem"))
         elif node in STEPS and STEPS[node].results.get(result, "handoff") == "handoff":
             await say(_AFTER_RESULT.get(result, "handoff_insurance_problem"))
             await say("callback_ask")
