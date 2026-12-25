@@ -48,6 +48,27 @@ Name = Annotated[str, Field(min_length=1, max_length=100, pattern=r"^[^\x00-\x1f
 Key = Annotated[str, Field(min_length=1, max_length=100)]
 
 
+# Up to 4 times per day, spread over the day, in the first 5 days with openings.
+SLOTS = f"""
+    with free as (
+      select distinct on (lower(during)) slot_id, lower(during) as start, name as provider,
+        (lower(during) at time zone %(zone)s)::date as day
+      from hb.slot s join hb.provider using (provider_id)
+      where visit_type = %(type)s and {BOOKABLE}
+        and (lower(during) at time zone %(zone)s)::date between %(first)s and %(last)s
+        and not exists (select 1 from hb.appointment a where a.status = 'booked'
+          and a.provider_id = s.provider_id and a.during && s.during)
+      order by lower(during), provider_id
+    ), parts as (
+      select *, dense_rank() over (order by day) as day_number,
+        ntile(4) over (partition by day order by start) as part
+      from free
+    )
+    select distinct on (day, part) slot_id, start, provider
+    from parts where day_number <= 5 order by day, part, start
+"""
+
+
 class Args(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
@@ -373,14 +394,7 @@ class PostgresTools:
         last = args.range.to or first + timedelta(days=14)
         async with self._db.transaction("hb_agent") as c:
             rows = await (await c.execute(
-                "select slot_id, lower(during) as start, name as provider "
-                "from hb.slot s join hb.provider using (provider_id) "
-                f"where visit_type = %s and {BOOKABLE} "
-                "and (lower(during) at time zone %s)::date between %s and %s "
-                "and not exists (select 1 from hb.appointment a where a.status = 'booked' "
-                "  and a.provider_id = s.provider_id and a.during && s.during) "
-                "order by lower(during), provider_id limit 10",
-                (args.visit_type, CLINIC_TIME.key, first, last),
+                SLOTS, {"zone": CLINIC_TIME.key, "type": args.visit_type, "first": first, "last": last}
             )).fetchall()
         slots = [
             {"slot_id": str(r["slot_id"]), "start": _local(r["start"]), "provider": r["provider"]}
@@ -466,6 +480,8 @@ class PostgresTools:
     async def _request_callback(self, args: RequestCallback, call_ref: str) -> ToolResult:
         if not args.permission:
             return ok("no_permission")
+        if await self._marked(call_ref):  # the form does not know it, and support must see it first
+            args.reason = "possible_emergency"
         callback = args.model_dump(exclude={"permission"}) | {
             "case_id": case_id(call_ref, "callback", args.reason, args.phone), "call_ref": call_ref,
         }

@@ -11,6 +11,11 @@ from healthbot.orchestration.model import ModelError
 LUIS = {"language": "es", "name": "Luis Ficticio", "phone": "+12125550111"}
 
 
+def as_read(phone: str) -> str:
+    """+12125550111 is shown as (212) 555-0111."""
+    return f"({phone[2:5]}) {phone[5:8]}-{phone[8:]}"
+
+
 def test_the_service_starts_with_the_real_conversation(local_settings):
     assert isinstance(create_app(local_settings).state.dialogue, TextDialogue)
 
@@ -23,8 +28,9 @@ def test_01_a_new_insured_patient_gets_an_appointment(
     chat.write("Sí", ("record_consent", {"granted": True}), "Dígame sus datos")
 
     [readback] = chat.write("Mis datos", ("enroll_patient", person))
-    for detail in ("first_name", "last_name", "zip", "phone", "payer", "member_id"):
+    for detail in ("first_name", "last_name", "zip", "payer", "member_id"):
         assert person[detail] in readback
+    assert as_read(person["phone"]) in readback
     assert "15 de enero de 1990" in readback
     assert records.count("patient") == patients, "Saved before the patient confirmed"
 
@@ -52,7 +58,7 @@ def test_02_a_patient_without_insurance_becomes_a_case_that_someone_closes(
     chat.write("No tengo seguro", ("offer_callback", {"reason": "no_insurance"}))
     assert records.count("staff_case") == 0, "Saved before the patient gave permission"
     [answer] = chat.write("Sí, llámenme", ("request_callback", {"permission": True, **LUIS}))
-    assert LUIS["phone"] in answer
+    assert as_read(LUIS["phone"]) in answer
 
     [case] = staff.one.cases()
     assert (case["reason"], case["name"], case["phone"], case["language"]) == (
