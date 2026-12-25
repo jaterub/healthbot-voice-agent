@@ -1,7 +1,10 @@
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 
+from healthbot.main import create_app
 from healthbot.orchestration.cases import CASES
+from healthbot.settings import Settings
 
 URL = "/api/console/use-cases"
 ENGINEER = {"X-Demo-User": "demo-engineering"}
@@ -30,7 +33,7 @@ def test_a_test_run_leaves_clients_appointments_and_cases_untouched(client, demo
             tables = connection.execute(
                 "select table_name from information_schema.tables where table_schema = 'hb' and table_type = 'BASE TABLE'"
             ).fetchall()
-            return {t: connection.execute(f'select count(*) from hb."{t}"').fetchone()[0] for (t,) in tables}
+            return {t: connection.execute(f'select count(*) from hb."{t}"').fetchone()[0] for (t,) in tables if t not in ("run", "run_step")}
 
     before = rows()
     assert before
@@ -48,3 +51,26 @@ def test_only_engineering_can_see_or_run_cases(client):
 
 def test_unknown_case(client):
     assert client.post(f"{URL}/nothing/runs", headers=ENGINEER).status_code == 404
+
+
+def test_a_test_run_is_saved_and_can_be_opened(client):
+    run_id = client.post(f"{URL}/no_insurance_callback/runs", headers=ENGINEER).json()["run_id"]
+    [saved] = client.get(f"{URL}/runs", headers=ENGINEER).json()["data"]["runs"]
+    assert (saved["run_id"], saved["origin"], saved["matched_expected"], saved["incomplete"]) == (
+        run_id, "test", True, False)
+    opened = client.get(f"{URL}/runs/{run_id}", headers=ENGINEER)
+    assert [step["node"] for step in opened.json()["data"]["run"]["steps"]] == list(
+        CASES["no_insurance_callback"].expected_nodes)
+    assert "Luis" not in opened.text and "2125550124" not in opened.text
+
+
+def test_the_history_is_only_for_engineering(client):
+    for path in ("runs", "runs/00000000-0000-4000-8000-000000000000"):
+        assert client.get(f"{URL}/{path}", headers={"X-Demo-User": "demo-support-1"}).status_code == 403
+
+
+def test_without_a_database_the_case_still_runs_and_the_history_says_so():
+    settings = Settings(environment="local", demo_access=True, db_port=1)
+    with TestClient(create_app(settings), base_url="http://localhost") as client:
+        assert client.post(f"{URL}/no_insurance_callback/runs", headers=ENGINEER).json()["matched"]
+        assert client.get(f"{URL}/runs", headers=ENGINEER).json()["technical_status"] == "unavailable"

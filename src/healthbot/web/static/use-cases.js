@@ -21,7 +21,7 @@ const RESULTS = {
   offered: "ofrecido", payer_not_accepted: "seguro no aceptado", refused: "no acepta", reply: "responde al paciente",
   resolved: "resuelto", saved: "recado guardado", slot_taken: "hueco ocupado", step: "pide un paso",
   step_not_allowed: "paso no permitido", stop_booking: "deja de reservar", unavailable: "no disponible",
-  unconfirmed: "sin confirmar", ok: "correcto",
+  unconfirmed: "sin confirmar", ok: "correcto", abandoned: "conversación sin terminar", handed_off: "pasa a una persona",
 };
 const say = (code) => RESULTS[code] ?? code;
 
@@ -144,11 +144,14 @@ export async function mountUseCases(container, { user }) {
   const label = (id) => nodes[id]?.label ?? id;
   const phase = (id) => label(`phase:${id}`);
   const runs = {}; // last run of each case, on this page
-  let current = catalogue.cases[0], drawing = 0;
+  let current = catalogue.cases[0]; // the chosen case; undefined while showing a chat conversation
+  let shown; // the run on screen
+  let history = [], drawing = 0, choice = 0;
 
   const list = el("div"), title = el("h2");
   const diagrams = { steps: el("div", { className: "uc-diagram" }), message: el("div", { className: "uc-diagram" }) };
-  const detail = el("section", { className: "uc-box" }), result = el("div");
+  const detail = el("section", { className: "uc-box" }), result = el("div"), past = el("section", { className: "uc-box uc-history" });
+  const note = el("p", { className: "uc-muted", textContent: "Usa un modelo simulado: comprueba el recorrido, no si el modelo real entiende al paciente." });
   const status = el("p", { className: "uc-state", role: "status" });
   const button = el("button", { className: "uc-run", textContent: "Probar caso", onclick: () => test(current) });
   const legend = el("div", { className: "uc-legend" }, ...Object.values(KINDS).map(([text, fill, stroke]) => {
@@ -164,26 +167,48 @@ export async function mountUseCases(container, { user }) {
       el("section", { className: "uc-box" }, el("h2", { textContent: "Casos" }), list),
       el("section", { className: "uc-box" },
         el("div", { className: "uc-bar" }, title, button),
-        el("p", { className: "uc-muted", textContent: "Usa un modelo simulado: comprueba el recorrido, no si el modelo real entiende al paciente." }),
+        note,
         status,
         el("h3", { textContent: "Cómo avanza la conversación" }), diagrams.steps,
         el("h3", { textContent: "Qué pasa con cada mensaje" }), diagrams.message, legend),
       detail),
-    result,
+    result, past,
   );
 
-  const verdict = (run) => run.matched
+  /** A saved run has no conversation, and the position of the first different node is worked out here. */
+  function fromSaved(run) {
+    const expected = catalogue.cases.find((item) => item.id === run.use_case)?.expected_nodes ?? [];
+    const old = run.graph_version !== catalogue.graph_version;
+    const taken = run.steps?.map((step) => step.node) ?? [];
+    let diverged = null;
+    if (run.steps && run.matched_expected === false && !old && !run.incomplete) {
+      const at = Array.from({ length: Math.max(taken.length, expected.length) }).findIndex((_, i) => taken[i] !== expected[i]);
+      diverged = at < 0 ? null : at + 1;
+    }
+    return { ...run, old, outcome: run.result, matched: run.matched_expected, diverged_at: diverged };
+  }
+
+  function verdict(run) {
+    if (run.incomplete) return el("span", { className: "uc-bad", textContent: "Registro incompleto" });
+    if (run.status === "running") return el("span", { className: "uc-state", textContent: "En curso" });
+    if (run.matched == null) return el("span", { className: "uc-state", textContent: "Sin camino esperado" });
+    if (!run.matched && !run.steps) return el("span", { className: "uc-bad", textContent: "No coincide con lo esperado" });
+    return compared(run);
+  }
+
+  const compared = (run) => run.matched
     ? el("span", { className: "uc-ok", textContent: "Coincide con lo esperado" })
     : el("span", { className: "uc-bad", textContent: run.diverged_at
       ? `Se separa en el paso ${run.diverged_at}` : `Termina en «${say(run.outcome)}», no en lo esperado` });
 
   function showList() {
     list.replaceChildren(...catalogue.cases.map((item) => {
-      const choice = el("button", { className: "uc-case", onclick: () => choose(item) },
+      const last = runs[item.id] ?? history.find((run) => run.use_case === item.id);
+      const option = el("button", { className: "uc-case", onclick: () => choose(item) },
         el("span", { textContent: item.title.es }),
-        runs[item.id] ? verdict(runs[item.id]) : el("span", { className: "uc-state", textContent: "Sin probar en esta página" }));
-      choice.setAttribute("aria-pressed", String(item === current));
-      return choice;
+        last ? verdict(last) : el("span", { className: "uc-state", textContent: "Sin pruebas recientes" }));
+      option.setAttribute("aria-pressed", String(item === current));
+      return option;
     }));
   }
 
@@ -191,7 +216,7 @@ export async function mountUseCases(container, { user }) {
     const node = nodes[id];
     const results = resultsOf(catalogue.diagram, id);
     const allowed = allowedPhases(catalogue.diagram, id);
-    const steps = (runs[current.id]?.steps ?? []).filter((step) => step.node === id);
+    const steps = (shown?.steps ?? []).filter((step) => step.node === id);
     detail.replaceChildren(
       el("h2", { textContent: node.label }),
       el("p", { className: "uc-muted", textContent: node.kind === "phase" ? "Fase de la conversación" : `${KINDS[node.kind]?.[0] ?? node.kind} · ${id}` }),
@@ -199,17 +224,18 @@ export async function mountUseCases(container, { user }) {
       allowed.length ? el("p", { textContent: `Se permite en: ${allowed.map(label).join(", ")}.` }) : null,
       results.length ? el("p", {}, el("b", { textContent: "Resultados posibles" })) : null,
       results.length ? el("ul", {}, ...results.map(([code, target]) => el("li", { textContent: `${say(code)} → ${target ? label(target) : "sigue en la misma fase"}` }))) : null,
-      steps.length ? el("p", {}, el("b", { textContent: "En la última prueba" })) : null,
+      steps.length ? el("p", {}, el("b", { textContent: "En esta ejecución" })) : null,
       steps.length ? el("ul", {}, ...steps.map((s) => el("li", { textContent: `Paso ${s.seq}: ${say(s.business_result ?? s.technical_status)}, ${s.duration_ms} ms` }))) : null,
     );
   }
 
   async function draw() {
     const turn = ++drawing;
+    const run = shown?.old ? undefined : shown; // its route may not exist in the graph of today
     try {
       const mermaid = await loadMermaid();
       for (const [part, box] of Object.entries(diagrams)) {
-        const text = diagramText(catalogue.diagram, current.expected_nodes, runs[current.id], part);
+        const text = diagramText(catalogue.diagram, current?.expected_nodes ?? [], run, part);
         const { svg } = await mermaid.render(`uc-${part}-${turn}`, text);
         if (turn !== drawing) return; // another case was chosen meanwhile
         box.innerHTML = svg; // built by Mermaid in strict mode, from codes and labels of our own server
@@ -233,7 +259,7 @@ export async function mountUseCases(container, { user }) {
   }
 
   function showResult() {
-    const run = runs[current.id];
+    const run = shown;
     if (!run) {
       result.replaceChildren();
       return;
@@ -244,48 +270,112 @@ export async function mountUseCases(container, { user }) {
       el("td", { textContent: say(step.business_result ?? step.technical_status) + (step.error_type ? ` (${step.error_type})` : "") }),
       el("td", { textContent: step.phase_from === step.phase_to ? phase(step.phase_to) : `${phase(step.phase_from)} → ${phase(step.phase_to)}` }),
       el("td", { textContent: `${step.duration_ms} ms` }), el("td", { textContent: step.attempts })));
-    const expected = run.diverged_at && current.expected_nodes[run.diverged_at - 1];
+    const expected = run.diverged_at && current?.expected_nodes[run.diverged_at - 1];
     result.replaceChildren(el("div", { className: "uc-result" },
       el("section", { className: "uc-box" },
         el("h2", { textContent: "Por dónde ha pasado" }),
-        el("p", {}, verdict(run), ` · Resultado: ${say(run.outcome)}`),
+        el("p", {}, verdict(run), run.outcome ? ` · Resultado: ${say(run.outcome)}` : ""),
+        run.old ? el("p", { textContent: "Se ejecutó con una versión anterior del diagrama, así que el camino no se marca." }) : null,
+        run.incomplete ? el("p", { textContent: "Algún paso no se pudo guardar. Puede faltar en la lista." }) : null,
         run.diverged_at ? el("p", { textContent: expected ? `Se esperaba «${label(expected)}».` : "No se esperaban más pasos." }) : null,
         el("div", { className: "uc-table" }, el("table", {},
           el("thead", {}, el("tr", {}, ...["Paso", "Mensaje", "Nodo", "Resultado", "Fase", "Duración", "Intentos"].map((text) => el("th", { textContent: text })))),
           el("tbody", {}, ...rows)))),
       el("section", { className: "uc-box" },
-        el("h2", { textContent: "Conversación ficticia" }),
-        ...run.messages.map(([who, text]) => el("p", { className: `uc-message uc-${who}` },
+        el("h2", { textContent: "Conversación" }),
+        ...(run.messages ?? [["note", run.origin === "chat" ? "Lo que se escribe en el chat no se guarda aquí."
+          : "La conversación solo se ve justo después de probar el caso."]]).map(([who, text]) => who === "note" ? el("p", { className: "uc-muted", textContent: text }) : el("p", { className: `uc-message uc-${who}` },
           el("b", { textContent: who === "patient" ? "Paciente" : "Asistente" }), text)))));
   }
 
-  function choose(item) {
+  function show(item, run, heading) {
+    choice += 1;
     current = item;
-    title.textContent = item.title.es;
+    shown = run;
+    title.textContent = heading;
+    button.hidden = note.hidden = !item;
     status.textContent = "";
     detail.replaceChildren(
       el("h2", { textContent: "Detalle del nodo" }),
       el("p", { className: "uc-muted", textContent: "Pulsa un nodo del diagrama para ver qué hace y qué resultados puede dar." }));
     showList();
     showResult();
+    showHistory();
     draw();
   }
+
+  const choose = (item) => show(item, runs[item.id], item.title.es);
+  const nameOf = (run) => catalogue.cases.find((item) => item.id === run.use_case)?.title.es ?? run.use_case ?? "Conversación del chat";
+  const when = (date) => new Date(date).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "medium" });
 
   async function test(item) {
     button.disabled = true;
     status.textContent = "Probando…";
+    const before = choice;
     let failed = false;
     try {
-      runs[item.id] = await request(`/${item.id}/runs`, { method: "POST" });
+      runs[item.id] = { ...await request(`/${item.id}/runs`, { method: "POST" }), origin: "test" };
     } catch {
       failed = true;
     }
     button.disabled = false;
-    if (item !== current) return showList();
-    choose(item);
-    status.textContent = failed ? "No se ha podido ejecutar la prueba. Vuelve a intentarlo."
-      : `Probado a las ${new Date().toLocaleTimeString("es-ES")}. Los pasos están debajo del diagrama.`;
+    if (choice === before) {
+      choose(item);
+      status.textContent = failed ? "No se ha podido ejecutar la prueba. Vuelve a intentarlo."
+        : `Probado a las ${new Date().toLocaleTimeString("es-ES")}. Los pasos están debajo del diagrama.`;
+    }
+    await readHistory();
+  }
+
+  async function openRun(saved) {
+    const before = ++choice;
+    let answer;
+    try {
+      answer = await request(`/runs/${saved.run_id}`);
+    } catch { /* told below */ }
+    if (choice !== before) return; // something else was chosen meanwhile
+    if (answer?.business_result !== "found") {
+      status.textContent = "No se ha podido abrir la ejecución. Vuelve a intentarlo.";
+      return;
+    }
+    const run = fromSaved(answer.data.run);
+    show(catalogue.cases.find((item) => item.id === run.use_case), run, nameOf(run));
+    status.textContent = `Ejecución del ${when(run.started_at)}.`;
+    title.scrollIntoView({ block: "center" });
+  }
+
+  let historyError = false;
+  async function readHistory() {
+    let answer;
+    try {
+      answer = await request("/runs");
+    } catch { /* told below */ }
+    historyError = answer?.technical_status !== "ok";
+    if (!historyError) history = (answer.data.runs ?? []).map(fromSaved);
+    showList();
+    showHistory();
+  }
+
+  function showHistory() {
+    const again = el("button", { className: "uc-link", textContent: historyError ? "Reintentar" : "Actualizar", onclick: readHistory });
+    const rows = history.map((run) => {
+      const row = el("tr", {},
+        el("td", {}, el("button", { className: "uc-link", textContent: when(run.started_at), onclick: () => openRun(run) })),
+        el("td", { textContent: nameOf(run) }), el("td", { textContent: run.origin === "test" ? "Prueba" : "Chat" }),
+        el("td", {}, verdict(run)), el("td", { textContent: run.outcome ? say(run.outcome) : "" }),
+        el("td", { textContent: run.ended_at ? `${new Date(run.ended_at) - new Date(run.started_at)} ms` : "" }));
+      if (run.run_id === shown?.run_id) row.className = "uc-open";
+      return row;
+    });
+    past.replaceChildren(
+      el("div", { className: "uc-bar" }, el("h2", { textContent: "Últimas ejecuciones" }), again),
+      historyError ? el("p", { role: "alert", textContent: "No se han podido leer las ejecuciones guardadas." })
+        : rows.length ? el("div", { className: "uc-table" }, el("table", {},
+          el("thead", {}, el("tr", {}, ...["Cuándo", "Caso", "Origen", "Comparación", "Resultado", "Duración"].map((text) => el("th", { textContent: text })))),
+          el("tbody", {}, ...rows)))
+          : el("p", { textContent: "Todavía no hay ejecuciones guardadas." }));
   }
 
   choose(current);
+  await readHistory();
 }

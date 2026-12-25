@@ -1,8 +1,8 @@
 """E1 case 2, the promise behind it: if we say that a person will call, a person can."""
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
-from healthbot import contracts
-from healthbot.data.operations import InvalidArguments
+from healthbot.contracts import InvalidArguments
 
 FORM = {"permission": True, "reason": "person_requested", "language": "es"}
 
@@ -11,7 +11,7 @@ def test_02_a_callback_without_a_phone_is_not_promised(new_call, staff):
     call = new_call()
     try:
         result = call("request_callback", **FORM, name="Luis Ficticio").business_result
-    except (InvalidArguments, contracts.InvalidArguments):
+    except InvalidArguments:
         result = "invalid_arguments"
     assert result != "saved"
     assert staff.one.cases() == []
@@ -27,14 +27,17 @@ def test_02_a_corrected_phone_reaches_the_console(new_call, staff):
 def test_02_one_callback_that_cannot_be_copied_does_not_hold_the_others(
     client, new_call, records, staff
 ):
+    tools = client.app.state.tools
+    # PostgreSQL cannot store the character zero, so the first one never gets in. The operation
+    # refuses it since then, so here it is put in the queue directly.
+    client.portal.call(tools._outbox.add_callback, {
+        "case_id": str(uuid4()), "call_ref": "bad", "reason": "person_requested", "name": "Luis\0",
+        "phone": "+12125550111", "language": "es", "tried": [], "missing": []})
     records.outage(True)
     try:
-        # PostgreSQL cannot store the character zero, so the first one never gets in.
-        for name, phone in (("Luis\0", "+12125550111"), ("Eva", "+12125550112")):
-            new_call()("request_callback", **FORM, name=name, phone=phone)
+        new_call()("request_callback", **FORM, name="Eva", phone="+12125550112")
     finally:
         records.outage(False)
-    tools = client.app.state.tools
     for _ in range(3):
         client.portal.call(tools.copy_pending)
     saved = [case["phone"] for case in staff.one.cases() if not case.get("waiting_for_database")]

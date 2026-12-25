@@ -32,6 +32,8 @@
   vertical-align: -1px; }
 .uc ul { margin: 0 0 10px; padding-left: 18px; }
 .uc-result { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
+.uc-history { margin-top: 16px; }
+.uc tr.uc-open td { background: #eaf1fd; }
 .uc-table { overflow-x: auto; }
 .uc table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .uc th, .uc td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--uc-line); vertical-align: top; }
