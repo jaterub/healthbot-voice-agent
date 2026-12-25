@@ -22,6 +22,14 @@ class ToolResult(BaseModel):
         return self
 
 
+class InvalidArguments(Exception):
+    """Names of the wrong fields, never their values."""
+
+    def __init__(self, *fields: str):
+        super().__init__("invalid arguments")
+        self.fields = fields
+
+
 class ToolPort(Protocol):
     """How a conversation reaches the operations. Tests use one in memory."""
 
