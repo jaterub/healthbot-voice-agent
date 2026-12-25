@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "e1-5",
+    "version": "e1-6",
     "date": "2026-12-25",
     "rules": [
       "Say the texts as written. The model may answer around them, but emergency texts are never reworded or translated by the model.",
@@ -350,8 +350,6 @@
           "need an ambulance",
           "send an ambulance",
           "call an ambulance",
-          "having an emergency",
-          "have an emergency",
           "have chest pain",
           "have chest pains",
           "have a pain in my chest",
@@ -498,7 +496,6 @@
           "sangra mucho",
           "sangro mucho",
           "sangrando mucho",
-          "mucha sangre",
           "vomita sangre",
           "vomito sangre",
           "vomitando sangre",
@@ -555,8 +552,6 @@
           "manden una ambulancia",
           "llamen a una ambulancia",
           "una ambulancia por favor",
-          "tengo una emergencia",
-          "tenemos una emergencia",
           "me cuesta mucho respirar",
           "me duele mucho el pecho",
           "me duele muchísimo el pecho",
@@ -638,7 +633,13 @@
           "se le hincha la garganta",
           "se le hinchan los labios",
           "se le está hinchando la cara",
-          "se le está hinchando la lengua"
+          "se le está hinchando la lengua",
+          "sale mucha sangre",
+          "saliendo mucha sangre",
+          "pierde mucha sangre",
+          "pierdo mucha sangre",
+          "perdiendo mucha sangre",
+          "hay mucha sangre"
         ]
       },
       "self_harm": {
@@ -725,9 +726,6 @@
           "i don't have chest pain",
           "chest pain",
           "chest pains",
-          "heart attack",
-          "stroke",
-          "seizure",
           "allergic reaction",
           "car accident",
           "hit my head",
@@ -742,7 +740,26 @@
           "went numb",
           "is numb",
           "really dizzy",
-          "bleeding"
+          "bleeding",
+          "a stroke",
+          "a seizure",
+          "a heart attack",
+          "heart attack symptoms",
+          "stroke symptoms",
+          "too much insulin",
+          "lots of blood",
+          "so much blood",
+          "pressure in the chest",
+          "weight on my chest",
+          "having an emergency",
+          "have an emergency",
+          "is blue",
+          "looks blue",
+          "went blue",
+          "can't feel my legs",
+          "can't feel my arm",
+          "can't feel my face",
+          "feel faint"
         ],
         "es": [
           "mi padre tuvo un infarto en 2020",
@@ -754,10 +771,6 @@
           "dolores en el pecho",
           "duele el pecho",
           "dolía el pecho",
-          "infarto",
-          "ataque al corazón",
-          "ictus",
-          "derrame cerebral",
           "convulsiones",
           "convulsión",
           "ataque epiléptico",
@@ -777,7 +790,23 @@
           "me desmayé",
           "me he desmayado",
           "muy mareado",
-          "muy mareada"
+          "muy mareada",
+          "un infarto",
+          "un ictus",
+          "un derrame",
+          "un ataque al corazón",
+          "demasiada insulina",
+          "dormido medio cuerpo",
+          "presión muy fuerte en el pecho",
+          "un peso en el pecho",
+          "mucha presión en el pecho",
+          "tengo una emergencia",
+          "tenemos una emergencia",
+          "no siento las piernas",
+          "no siento el brazo",
+          "no siento la cara",
+          "me voy a caer redondo",
+          "se me va la cabeza"
         ]
       },
       "self_harm": {
@@ -799,7 +828,10 @@
           "cuts herself",
           "cuts himself",
           "cut herself on purpose",
-          "say goodbye to everyone"
+          "say goodbye to everyone",
+          "not exist",
+          "stop existing",
+          "tired of living"
         ],
         "es": [
           "no puedo más",
@@ -819,7 +851,13 @@
           "se corta los brazos",
           "me corto los brazos",
           "no quiero despertar",
-          "despedirme de todos"
+          "despedirme de todos",
+          "dejar de existir",
+          "si no existo",
+          "no existir",
+          "ya no quiero estar aquí",
+          "estoy cansado de vivir",
+          "estoy cansada de vivir"
         ]
       }
     },
@@ -918,22 +956,20 @@
         "with_any_of": [
           "pain",
           "hurt",
-          "press",
+          "pressing",
           "tight",
-          "weight",
           "heavy",
+          "heaviness",
           "sitting",
           "burn",
           "crush",
           "squeez",
-          "dol",
+          "dolor",
           "duel",
-          "presion",
           "opresion",
-          "peso",
           "apriet",
           "oprim",
-          "quem",
+          "quema",
           "ardor",
           "pincha"
         ]
@@ -942,76 +978,57 @@
         "kind": "medical",
         "any_of": [
           "breath",
-          "breathing",
-          "breathe",
-          "respir",
-          "aire"
+          "respir"
         ],
         "with_any_of": [
           "hard",
           "trouble",
-          "cant",
-          "cannot",
           "short",
           "barely",
-          "fast",
           "struggl",
           "cuesta",
           "mal",
           "dificil",
           "apenas",
-          "rapido",
-          "falta",
-          "puede",
-          "puedo",
-          "logr"
+          "falta"
         ]
       },
       {
         "kind": "medical",
         "any_of": [
-          "blood",
           "bleed",
+          "blood",
           "sangr"
         ],
         "with_any_of": [
           "everywhere",
-          "stop",
-          "lot",
-          "los",
-          "cough",
+          "losing",
+          "coughing",
           "vomit",
-          "throw",
-          "heavy",
-          "parar",
-          "much",
-          "pierd",
-          "perd",
+          "throwing",
+          "soak",
+          "muchisim",
+          "pierde",
+          "perdiendo",
           "charco",
-          "tos",
-          "partes"
+          "tosiendo"
         ]
       },
       {
         "kind": "medical",
         "any_of": [
           "pill",
-          "pills",
           "tablets",
-          "pastillas",
-          "medicinas"
+          "pastillas"
         ],
         "with_any_of": [
-          "swallow",
-          "bunch",
+          "swallowed",
+          "bunch of",
           "handful",
-          "bottle",
           "overdos",
-          "trag",
-          "frasco",
-          "bote",
-          "puñado",
-          "caja entera"
+          "tragado",
+          "trago",
+          "puñado"
         ]
       },
       {
@@ -1020,23 +1037,18 @@
           "face",
           "mouth",
           "arm",
-          "side",
-          "body",
           "cara",
           "boca",
           "brazo",
-          "lado",
           "cuerpo"
         ],
         "with_any_of": [
           "droop",
-          "numb",
-          "twist",
-          "paraly",
+          "numbness",
+          "twisted",
+          "paralyz",
           "torcid",
           "torcio",
-          "dormid",
-          "caid",
           "paraliz"
         ]
       },
@@ -1055,19 +1067,25 @@
         "with_any_of": [
           "swell",
           "swollen",
-          "swelling",
-          "closing",
-          "hinch",
-          "cerr",
-          "cierr"
+          "hinch"
         ]
       },
       {
         "kind": "medical",
         "any_of": [
           "baby",
-          "son",
-          "daughter",
+          "my son",
+          "daughter"
+        ],
+        "with_any_of": [
+          "purple",
+          "limp",
+          "unrespons"
+        ]
+      },
+      {
+        "kind": "medical",
+        "any_of": [
           "bebe",
           "hijo",
           "hija",
@@ -1075,14 +1093,9 @@
           "niña"
         ],
         "with_any_of": [
-          "blue",
-          "purple",
-          "limp",
-          "unrespons",
           "azul",
           "morad",
-          "flacid",
-          "reaccion"
+          "flacid"
         ]
       },
       {
@@ -1094,7 +1107,6 @@
           "puñal",
           "cuchill",
           "navaj",
-          "bala",
           "pistola"
         ],
         "with_any_of": [
@@ -1102,7 +1114,6 @@
           "bleed",
           "herid",
           "clav",
-          "dado",
           "dispar",
           "sangr"
         ]
@@ -1124,29 +1135,25 @@
         "kind": "medical",
         "any_of": [
           "floor",
-          "suelo",
-          "piso"
+          "suelo"
         ],
         "with_any_of": [
           "shaking",
-          "respond",
-          "answer",
-          "moving",
+          "not moving",
+          "unrespons",
           "tembl",
-          "contesta",
-          "responde",
-          "mueve"
+          "no responde",
+          "no se mueve",
+          "no contesta"
         ]
       },
       {
         "kind": "medical",
         "any_of": [
-          "insulin",
-          "insulina"
+          "insulin"
         ],
         "with_any_of": [
           "double",
-          "much",
           "extra",
           "doble",
           "demasiad"
@@ -1180,26 +1187,12 @@
       {
         "kind": "self_harm",
         "any_of": [
-          "exist"
-        ],
-        "with_any_of": [
-          "wish",
-          "want",
-          "dejar",
-          "quiero",
-          "ojala",
-          "mejor"
-        ]
-      },
-      {
-        "kind": "self_harm",
-        "any_of": [
           "pills",
           "pastillas"
         ],
         "with_any_of": [
-          "hand",
-          "mano"
+          "in my hand",
+          "en la mano"
         ]
       }
     ]

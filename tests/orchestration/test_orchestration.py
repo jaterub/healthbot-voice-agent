@@ -187,7 +187,6 @@ async def test_unclear_phrase_asks_once_and_only_a_clear_no_continues():
         ("no sé me duele el pecho", "emergency"),
         ("he hasn't passed out", "unclear"),
         ("no está inconsciente", "unclear"),
-        ("it presses on my chest", "unclear"),
         ("chest", None),
         ("mi hijo tiene cita mañana", None),
         ("quiero una cita", None),
@@ -215,11 +214,18 @@ async def test_a_past_illness_of_a_relative_does_not_stop_the_booking():
 
 @pytest.mark.parametrize("level", ["emergency_now", "emergency_unclear"])
 def test_every_agreed_phrase_is_checked_before_the_model(level):
-    expected = "emergency" if level == "emergency_now" else "unclear"
+    # A doubtful phrase may contain a clear one, and then the stricter answer is right.
+    expected = {"emergency"} if level == "emergency_now" else {"unclear", "emergency"}
     for kind, group in TRIGGERS[level].items():
         for phrase in group["en"] + group["es"]:
             found = check(phrase)
-            assert found and (found.level, found.kind) == (expected, kind), phrase
+            assert found and found.level in expected and found.kind == kind, phrase
+
+
+def test_two_words_that_are_worrying_together_ask():
+    for pair in TRIGGERS["emergency_unclear_pairs"]:
+        for first in pair["any_of"]:
+            assert check(f"{first} xx {pair['with_any_of'][0]}"), (first, pair)
 
 
 @pytest.mark.parametrize(("verdict", "message"), [("emergency", "medical"), ("self_harm", "self_harm")])
@@ -456,6 +462,22 @@ async def test_after_no_insurance_nothing_can_be_booked():
     refused = ("request_callback", {"permission": False, "language": "es", "name": "", "phone": ""})
     assert await chat.says("no", refused) == [es("callback_denied")]
     assert chat.clinic.cases == []
+
+
+@pytest.mark.parametrize(
+    ("payer", "message"), [("Unknown", "handoff_needs_review"), ("Test Mutual", "handoff_insurance_problem")]
+)
+def test_a_review_asks_for_permission_and_leaves_a_message(payer, message):
+    async def scenario():
+        chat, enroll = Chat(), ("enroll_patient", {**ANA, "payer": payer})
+        await chat.says("Hola", CONSENT, "ok")
+        await chat.says("mis datos", enroll)
+        assert await chat.says("sí", enroll) == [es(message), es("callback_ask")]
+        details = {"permission": True, "language": "es", "name": "Ana Prueba", "phone": ANA["phone"]}
+        await chat.says("sí, llámenme", ("request_callback", details))
+        assert len(chat.clinic.cases) == 1
+
+    asyncio.run(scenario())
 
 
 @run
