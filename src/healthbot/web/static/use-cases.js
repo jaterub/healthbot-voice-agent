@@ -21,6 +21,7 @@ const RESULTS = {
   offered: "ofrecido", payer_not_accepted: "seguro no aceptado", refused: "no acepta", reply: "responde al paciente",
   resolved: "resuelto", saved: "recado guardado", slot_taken: "hueco ocupado", step: "pide un paso",
   step_not_allowed: "paso no permitido", stop_booking: "deja de reservar", unavailable: "no disponible",
+  unclear: "dudoso, se le pregunta",
   unconfirmed: "sin confirmar", ok: "correcto", abandoned: "conversación sin terminar", handed_off: "pasa a una persona",
 };
 const say = (code) => RESULTS[code] ?? code;
@@ -92,7 +93,9 @@ export function diagramText(diagram, expected, run, part) {
       if (step.phase_from !== step.phase_to) taken.add(`${step.node}>phase:${step.phase_to}`);
     }
   }
-  if (passed.has("emergency_check")) taken.add("emergency_check>assistant");
+  const checks = (run?.steps ?? []).filter((step) => step.node === "emergency_check").map((step) => step.business_result);
+  if (checks.includes("clear")) taken.add("emergency_check>assistant");
+  if (checks.includes("emergency")) taken.add("emergency_check>flag_emergency");
   if (passed.has("readback")) taken.add("assistant>readback");
 
   const name = (id) => id.replace(":", "__");
