@@ -74,16 +74,19 @@ def test_02_a_patient_without_insurance_becomes_a_case_that_someone_closes(
     assert all(e["at"] for e in closed["history"])
 
 
-def test_02_a_promised_review_always_leaves_a_case(new_chat, staff, people):
-    """A minor cannot enroll alone. If the patient is told that a person will look at it,
-    support must see a case, or the patient must be asked for permission to create it."""
-    minor = people.insured | {"dob": "2015-01-15"}
-    chat = new_chat()
+@pytest.mark.parametrize("change, reason", [
+    ({"dob": "2015-01-15"}, "minor"), ({"payer": "Test Mutual"}, "payer_not_accepted"),
+])
+def test_02_a_promised_review_always_leaves_a_case(new_chat, staff, people, change, reason):
+    """If the patient is told that a person will look at it, support must see a case."""
+    person, chat = people.insured | change, new_chat()
     chat.write("Hola, quiero una cita", "¿Está de acuerdo?")
     chat.write("Sí", ("record_consent", {"granted": True}), "Dígame sus datos")
-    chat.write("Mis datos", ("enroll_patient", minor))
-    replies = chat.write("Todo bien", ("enroll_patient", minor))
-    assert staff.one.cases() or any("¿Me permite guardar" in reply for reply in replies)
+    chat.write("Mis datos", ("enroll_patient", person))
+    replies = chat.write("Todo bien", ("enroll_patient", person))
+    assert "¿Me permite guardar" in replies[-1]
+    chat.write("Sí", ("request_callback", {"permission": True, **LUIS}))
+    assert [(c["reason"], c["phone"]) for c in staff.one.cases()] == [(reason, LUIS["phone"])]
 
 
 def test_02_a_wrong_detail_is_asked_again(new_chat, runs, people):
