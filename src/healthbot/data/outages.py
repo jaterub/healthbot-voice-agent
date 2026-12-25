@@ -8,7 +8,7 @@ from psycopg_pool import PoolClosed, PoolTimeout
 from healthbot.contracts import ToolResult
 
 log = logging.getLogger(__name__)
-LIMIT_SECONDS = 4.5
+LIMIT_SECONDS = 3.0  # below the 4 s that a conversation gives each step, so that it hears the answer
 
 
 async def guarded(operation: Callable[[], Awaitable[ToolResult]], *, writes: bool) -> ToolResult:

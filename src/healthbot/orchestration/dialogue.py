@@ -23,7 +23,7 @@ from .safety import check, is_clear_no, normalize
 
 TURN_TIMEOUT_S = 15.0  # hypothesis agreed with reliability
 MAX_MODEL_CALLS = 6  # per patient message
-_SPANISH = re.compile(r"\b(?:hola|buenas|quiero|quisiera|necesito|tengo|cita|soy|gracias|seguro|para|una)\b")
+SPANISH = re.compile(r"\b(?:hola|buenas|quiero|quisiera|necesito|tengo|cita|soy|gracias|seguro|para|una)\b")
 _CLAIMS_BOOKING = re.compile(
     r"\b(?:cita|reserva|visita)\b.{0,40}\b(?:confirmad|reservad|agendad)[ao]|\bh(?:e|emos) (?:reservado|agendado)"
     r"|\b(?:visit|appointment|booking)\b.{0,40}\b(?:booked|confirmed|scheduled)\b|\bi(?:ve| have)? (?:just )?booked\b"
@@ -162,6 +162,7 @@ class TextDialogue:
             await save(self.runs.finish(RunEnd(
                 s.run_id, now(), _STATUS.get(outcome, "failed"), outcome, expected(outcome) if expected else None
             )))
+            await self.graph.checkpointer.adelete_thread(call_ref)
             del self.sessions[call_ref], self._models[call_ref]
         return outcome
 
@@ -315,9 +316,6 @@ class TextDialogue:
         elif node == "record_consent" and result == "unconfirmed":
             await say("handoff_tool_down")
             await say("callback_ask")
-        elif node == "enroll_patient" and result in ("needs_review", "payer_not_accepted"):
-            # The operation has already opened a case with these details.
-            await say(_AFTER_RESULT.get(result, "handoff_insurance_problem"))
         elif node in STEPS and STEPS[node].results.get(result, "handoff") == "handoff":
             await say(_AFTER_RESULT.get(result, "handoff_insurance_problem"))
             await say("callback_ask")
@@ -333,4 +331,4 @@ class TextDialogue:
         elif words.strip(' ".!') in ("english", "in english"):
             s.language = "en"
         elif s.turn == 1:
-            s.language = "es" if _SPANISH.search(words) else "en"
+            s.language = "es" if SPANISH.search(words) else "en"

@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     db_user: str = "healthbot"
     db_password: SecretStr
 
+    # Empty: simulated model, without key or cost. Otherwise a LangChain name such as
+    # "anthropic:claude-haiku-5-5", whose key is read from ANTHROPIC_API_KEY.
+    model: str = ""
+
     # Callbacks and emergency marks, kept outside the database on purpose.
     outbox_path: Path = Path("outbox.sqlite3")
 

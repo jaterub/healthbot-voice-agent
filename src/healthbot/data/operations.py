@@ -8,9 +8,9 @@ from zoneinfo import ZoneInfo
 
 from psycopg import AsyncConnection
 from psycopg.errors import ExclusionViolation, UniqueViolation
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, model_validator
 
-from healthbot.contracts import ToolResult
+from healthbot.contracts import InvalidArguments, ToolResult
 from healthbot.data.insurer import Insurer
 from healthbot.data.outages import guarded
 from healthbot.data.outbox import Outbox, case_id
@@ -29,10 +29,6 @@ Reason = Literal[
 TRIED = {"identity", "enrollment", "coverage", "booking", "change", "cancellation",
          "correction", "clinic_question", "none"}
 MISSING = {"identity", "coverage", "appointment", "correction", "answer", "contact_only"}
-
-
-class InvalidArguments(ValueError):
-    """Names the wrong fields, never their values: they may be patient data."""
 
 
 def _phone(value: Any) -> Any:
@@ -104,6 +100,14 @@ class RequestCallback(Args):
     tried: Annotated[list[str], _known(TRIED)] = []
     missing: Annotated[list[str], _known(MISSING)] = []
 
+    @model_validator(mode="before")
+    @classmethod
+    def no_contact_without_permission(cls, args: dict) -> dict:
+        """Nothing about a patient who refused is even looked at."""
+        if args.get("permission") is not True:
+            return {k: v for k, v in args.items() if k not in ("name", "phone")}
+        return args
+
 
 def ok(result: str, **data) -> ToolResult:
     return ToolResult(technical_status="ok", business_result=result, data=data)
@@ -163,7 +167,7 @@ class PostgresTools:
             return model.model_validate(args)
         except ValidationError as error:
             fields = {str(e["loc"][0]) for e in error.errors() if e["loc"]}
-        raise InvalidArguments(", ".join(sorted(fields)))
+        raise InvalidArguments(*sorted(fields))
 
     async def _marked(self, call_ref: str) -> bool | None:
         try:

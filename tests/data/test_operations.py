@@ -6,8 +6,9 @@ from uuid import uuid4
 import psycopg
 import pytest
 
+from healthbot.contracts import InvalidArguments
 from healthbot.data.insurer import SimulatedInsurer
-from healthbot.data.operations import InvalidArguments, PostgresTools
+from healthbot.data.operations import PostgresTools
 from healthbot.data.outbox import Outbox
 from healthbot.db import Database
 from healthbot.settings import Settings
@@ -255,5 +256,5 @@ async def test_wrong_arguments_are_named_without_their_values(world):
     async with world() as w:
         with pytest.raises(InvalidArguments) as error:
             await w.enroll("a", phone="my secret", dob="yesterday")
-        assert str(error.value) == "dob, phone"
+        assert error.value.fields == ("dob", "phone")
         assert error.value.__cause__ is None and error.value.__context__ is None

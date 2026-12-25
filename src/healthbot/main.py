@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -17,12 +18,16 @@ from healthbot.data.console import Console
 from healthbot.data.insurer import SimulatedInsurer
 from healthbot.data.operations import PostgresTools
 from healthbot.data.outbox import Outbox
+from healthbot.data.runs import RunLog
 from healthbot.db import Database
+from healthbot.orchestration.dialogue import TextDialogue
+from healthbot.orchestration.model import ChatModel, LangChainModel
 from healthbot.settings import Settings
-from healthbot.simulated import SimulatedDialogue
+from healthbot.simulated import SimulatedModel
 
 
 log = logging.getLogger(__name__)
+IDLE_SECONDS = 15 * 60  # hypothesis agreed with reliability
 
 
 async def _copy_pending(tools: PostgresTools) -> None:
@@ -32,6 +37,29 @@ async def _copy_pending(tools: PostgresTools) -> None:
         except Exception as error:  # it must keep trying whatever happens
             log.error("pending copies failed error=%s", type(error).__name__)
         await asyncio.sleep(5)
+
+
+async def _close_idle(app: FastAPI, idle_seconds: float) -> None:
+    """Conversations live in memory: without this they would pile up, and look unfinished."""
+    for call_ref, last in list(app.state.last_message.items()):
+        if time.monotonic() - last >= idle_seconds:
+            del app.state.last_message[call_ref]
+            try:
+                await app.state.dialogue.close(call_ref)
+            except Exception as error:  # one conversation must not keep the rest open
+                log.error("close failed call_ref=%s error=%s", call_ref, type(error).__name__)
+
+
+async def _close_idle_forever(app: FastAPI) -> None:
+    while True:
+        await asyncio.sleep(60)
+        await _close_idle(app, IDLE_SECONDS)
+
+
+def _new_model(settings: Settings) -> ChatModel:
+    if not settings.model:
+        return SimulatedModel()
+    return LangChainModel(settings.model, max_tokens=2_000)
 
 
 def create_app(
@@ -44,13 +72,24 @@ def create_app(
     db = Database(settings)
     outbox = Outbox(settings.outbox_path)
     postgres_tools = PostgresTools(db, outbox, SimulatedInsurer(db))
+    runs = RunLog(db)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await db.open()
-        copying = asyncio.create_task(_copy_pending(postgres_tools))
+        background = [
+            asyncio.create_task(_copy_pending(postgres_tools)),
+            asyncio.create_task(_close_idle_forever(app)),
+        ]
         yield
-        copying.cancel()
+        for task in background:
+            task.cancel()
+        try:
+            async with asyncio.timeout(5):
+                await _close_idle(app, 0)
+                await runs.flush()
+        except TimeoutError:
+            log.error("some conversations were not closed")
         await db.close()
 
     app = FastAPI(title="HealthBot US (synthetic data only)", lifespan=lifespan)
@@ -58,7 +97,11 @@ def create_app(
     app.state.db = db
     app.state.tools = tools or postgres_tools
     app.state.console = Console(db, outbox)
-    app.state.dialogue = dialogue or SimulatedDialogue()
+    app.state.dialogue = dialogue or TextDialogue(
+        app.state.tools, runs, lambda: _new_model(settings)
+    )
+    app.state.runs = runs
+    app.state.last_message = {}  # conversation -> when the patient last wrote
 
     if settings.demo_access:
         # Demo users have no password: refuse any address other than this computer.

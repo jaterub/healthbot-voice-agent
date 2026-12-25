@@ -1,14 +1,15 @@
 import asyncio
 import json
 import logging
+import time
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from healthbot.contracts import ToolResult
-from healthbot.data.operations import InvalidArguments, Language, Reason
+from healthbot.contracts import InvalidArguments, ToolResult
+from healthbot.data.operations import Language, Reason
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 log = logging.getLogger(__name__)
@@ -34,6 +35,7 @@ async def send_message(
     That way the 911 notice reaches the patient before any operation is attempted.
     """
     events: asyncio.Queue[dict | None] = asyncio.Queue()
+    request.app.state.last_message[str(call_ref)] = time.monotonic()
 
     async def send(text: str) -> None:
         await events.put({"message": text})

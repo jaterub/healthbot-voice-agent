@@ -48,3 +48,6 @@ class Dialogue(Protocol):
     """
 
     async def turn(self, call_ref: str, text: str, send: Send) -> None: ...
+
+    async def close(self, call_ref: str) -> object:
+        """Forgets a conversation that has ended."""

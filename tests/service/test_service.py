@@ -26,8 +26,9 @@ def send(client, text):
 
 
 def test_chat_answers_without_any_key(client):
-    [event] = send(client, "Hola")
-    assert event["message"].startswith("[Simulado]")
+    greeting, question = send(client, "Hola")
+    assert "911" in greeting["message"]
+    assert question["message"].startswith("[Modelo simulado")
 
 
 def test_messages_sent_before_a_failure_still_reach_the_patient(local_settings):
@@ -35,6 +36,9 @@ def test_messages_sent_before_a_failure_still_reach_the_patient(local_settings):
         async def turn(self, call_ref, text, send):
             await send("first")
             raise RuntimeError("private words")
+
+        async def close(self, call_ref):
+            pass
 
     app = create_app(local_settings, FailsAfterFirstMessage())
     with TestClient(app, base_url="http://localhost") as client:

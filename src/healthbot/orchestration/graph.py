@@ -184,6 +184,8 @@ def build_graph(tools: ToolPort, runs: RunLog, checkpointer: Any, timeout_s: flo
                 result, attempts, error = await _run(tools, request, args, timeout_s)
             outcome = result.business_result or result.technical_status
             data = dict(result.data)
+            # For the callback only: the model must not tell a patient "possible duplicate".
+            case_reason = data.pop("reason", None)
 
             if name == "record_consent" and outcome == "saved":
                 outcome = "granted" if args["granted"] else "refused"
@@ -211,7 +213,8 @@ def build_graph(tools: ToolPort, runs: RunLog, checkpointer: Any, timeout_s: flo
 
             new_phase = next_phase(name, outcome, phase)
             if new_phase == "handoff" and "reason" not in update:
-                update["reason"] = REASON_FOR_RESULT.get(outcome, "other")
+                reason = case_reason or REASON_FOR_RESULT.get(outcome)
+                update["reason"] = reason if reason in REASONS else "other"
             await record(
                 request, name, phase, new_phase, technical_status=result.technical_status,
                 business_result=outcome if result.technical_status == "ok" else None, started_at=started,

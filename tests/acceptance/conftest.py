@@ -1,7 +1,4 @@
 """Release cases for E1. They check what is left in PostgreSQL, not only the answer.
-
-Nothing here is switched on by hand: a case stops being "expected to fail" as soon as
-the piece it needs is connected to the application.
 """
 import json
 from concurrent.futures import Future
@@ -14,7 +11,6 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from healthbot.settings import Settings
-from healthbot.simulated import SimulatedDialogue
 
 
 @pytest.fixture
@@ -79,7 +75,7 @@ class Records:
 
 @pytest.fixture
 def records(database):
-    return Records(database)
+    return Records(Settings().db_name)
 
 
 class Call:
@@ -102,8 +98,6 @@ class Call:
 
 @pytest.fixture
 def new_call(client):
-    if not hasattr(client.app.state, "tools"):
-        pytest.xfail("The operations are not connected yet (app.state.tools)")
     return lambda: Call(client)
 
 
@@ -124,6 +118,4 @@ class Chat:
 
 @pytest.fixture
 def new_chat(client):
-    if isinstance(client.app.state.dialogue, SimulatedDialogue):
-        pytest.xfail("The dialogue is not connected yet")
     return lambda: Chat(client)
