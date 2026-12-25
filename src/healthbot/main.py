@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -10,26 +12,52 @@ from psycopg_pool import PoolTimeout
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from healthbot.api import chat, console
-from healthbot.contracts import Dialogue
+from healthbot.contracts import Dialogue, ToolPort
+from healthbot.data.console import Console
+from healthbot.data.insurer import SimulatedInsurer
+from healthbot.data.operations import PostgresTools
+from healthbot.data.outbox import Outbox
 from healthbot.db import Database
 from healthbot.settings import Settings
 from healthbot.simulated import SimulatedDialogue
 
 
+log = logging.getLogger(__name__)
+
+
+async def _copy_pending(tools: PostgresTools) -> None:
+    while True:
+        try:
+            await tools.copy_pending()
+        except Exception as error:  # it must keep trying whatever happens
+            log.error("pending copies failed error=%s", type(error).__name__)
+        await asyncio.sleep(5)
+
+
 def create_app(
-    settings: Settings | None = None, dialogue: Dialogue | None = None
+    settings: Settings | None = None,
+    dialogue: Dialogue | None = None,
+    tools: ToolPort | None = None,
 ) -> FastAPI:
+    """Tests can replace the conversation or the operations. The service never does."""
     settings = settings or Settings()
+    db = Database(settings)
+    outbox = Outbox(settings.outbox_path)
+    postgres_tools = PostgresTools(db, outbox, SimulatedInsurer(db))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        await app.state.db.open()
+        await db.open()
+        copying = asyncio.create_task(_copy_pending(postgres_tools))
         yield
-        await app.state.db.close()
+        copying.cancel()
+        await db.close()
 
     app = FastAPI(title="HealthBot US (synthetic data only)", lifespan=lifespan)
     app.state.settings = settings
-    app.state.db = Database(settings)
+    app.state.db = db
+    app.state.tools = tools or postgres_tools
+    app.state.console = Console(db, outbox)
     app.state.dialogue = dialogue or SimulatedDialogue()
 
     if settings.demo_access:
