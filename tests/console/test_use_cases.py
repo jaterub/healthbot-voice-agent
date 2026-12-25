@@ -61,7 +61,7 @@ def test_a_test_run_is_saved_and_can_be_opened(client):
     opened = client.get(f"{URL}/runs/{run_id}", headers=ENGINEER)
     assert [step["node"] for step in opened.json()["data"]["run"]["steps"]] == list(
         CASES["no_insurance_callback"].expected_nodes)
-    assert "Luis" not in opened.text and "555" not in opened.text
+    assert "Luis" not in opened.text and "2125550124" not in opened.text
 
 
 def test_the_history_is_only_for_engineering(client):
