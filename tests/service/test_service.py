@@ -16,6 +16,15 @@ from healthbot.settings import Settings
 def test_service_and_page_answer(client):
     assert client.get("/health/ready").json()["database"] == "ok"
     assert "Solo datos ficticios" in client.get("/").text
+    assert "Incidencias" in client.get("/console.js").text
+    assert 'src="console.js"' in client.get("/console.html").text
+
+
+def test_emergency_notice_is_in_the_page_itself(client):
+    # It must be seen even if the script or the service fail.
+    page = client.get("/").text
+    for text in ("¿Es una emergencia?", "Is this an emergency?", 'href="tel:911"', 'href="tel:988"'):
+        assert text in page
 
 
 def send(client, text):
