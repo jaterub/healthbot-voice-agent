@@ -1,0 +1,462 @@
+{
+  "_meta": {
+    "version": "e1-4",
+    "date": "2026-12-25",
+    "rules": [
+      "Say the texts as written. The model may answer around them, but emergency texts are never reworded or translated by the model.",
+      "Values in braces come from the tool result or from the patient's own words, never from the model.",
+      "Write dates with the month as a word. Spell member_id and phone in short groups.",
+      "Emergency texts are PENDING REVIEW by a qualified person.",
+      "Texts under messages and emergency_messages_pending_review are for chat. For phone or voice, use voice_versions when the key is there, and the same text otherwise.",
+      "E1 has no live person: a handoff always means a message so the clinic can call back. Never say the patient is being connected.",
+      "Messages starting with sys_ are fixed and shown by the service, without the model. clinic_phone comes from settings and is a fictional number."
+    ]
+  },
+  "settings": {
+    "clinic_phone": "(202) 555-0142"
+  },
+  "messages": {
+    "greeting": {
+      "en": "Hello, this is Demo Clinic. I am an AI assistant, not a person. I can help you book a visit. This is a demo, so please use made-up details only. If this is an emergency, call 911. Para español, escriba \"español\".",
+      "es": "Hola, está en contacto con Demo Clinic. Soy un asistente de inteligencia artificial, no una persona. Puedo ayudarle a pedir una cita. Esto es una demostración, así que use solo datos inventados. Si es una emergencia, llame al 911. For English, type \"English\"."
+    },
+    "consent_ask": {
+      "en": "To book your visit, I need to save your name, date of birth, phone, zip code and insurance. Do you agree?",
+      "es": "Para darle una cita necesito guardar su nombre, fecha de nacimiento, teléfono, código postal y seguro. ¿Está de acuerdo?"
+    },
+    "consent_denied": {
+      "en": "Understood. I can't book without that. May I take only your name and phone, so someone from the clinic can call you?",
+      "es": "Entendido. Sin eso no puedo darle una cita. ¿Me permite anotar solo su nombre y su teléfono para que le llame alguien de la clínica?"
+    },
+    "callback_denied": {
+      "en": "That's fine. I won't leave a message or book anything. You can call the clinic at {clinic_phone}.",
+      "es": "De acuerdo. No dejo ningún recado ni reservo nada. Puede llamar a la clínica al {clinic_phone}."
+    },
+    "for_self_ask": {
+      "en": "Is this visit for you?",
+      "es": "¿La cita es para usted?"
+    },
+    "first_visit_ask": {
+      "en": "Is this your first visit to Demo Clinic?",
+      "es": "¿Es su primera visita a Demo Clinic?"
+    },
+    "insurance_ask": {
+      "en": "Do you have health insurance?",
+      "es": "¿Tiene seguro médico?"
+    },
+    "ask_first_name": {
+      "en": "What is your first name?",
+      "es": "¿Cuál es su nombre?"
+    },
+    "ask_last_name": {
+      "en": "And your last name?",
+      "es": "¿Y sus apellidos?"
+    },
+    "ask_dob": {
+      "en": "What is your date of birth? Please say the month as a word, for example April 3, 1985.",
+      "es": "¿Cuál es su fecha de nacimiento? Diga el mes con letras, por ejemplo 3 de abril de 1985."
+    },
+    "ask_zip": {
+      "en": "What is your five-digit zip code?",
+      "es": "¿Cuál es su código postal de cinco cifras?"
+    },
+    "ask_phone": {
+      "en": "What phone number can we reach you at?",
+      "es": "¿A qué teléfono podemos llamarle?"
+    },
+    "ask_payer": {
+      "en": "What is the name of your insurance company?",
+      "es": "¿Cómo se llama su aseguradora?"
+    },
+    "ask_member_id": {
+      "en": "What is the member number on your insurance card?",
+      "es": "¿Qué número de póliza aparece en su tarjeta del seguro?"
+    },
+    "readback": {
+      "en": "Let me check. Your name is {first_name} {last_name}. You were born on {dob}. Your zip code is {zip} and your phone is {phone}. Your insurance is {payer}, member number {member_id}. Is everything right?",
+      "es": "Compruebo los datos. Se llama {first_name} {last_name}. Nació el {dob}. Su código postal es {zip} y su teléfono es {phone}. Su seguro es {payer}, con número de póliza {member_id}. ¿Está todo bien?"
+    },
+    "readback_fix": {
+      "en": "Thank you. Which detail should I change?",
+      "es": "Gracias. ¿Qué dato cambio?"
+    },
+    "not_understood_1": {
+      "en": "Sorry, I didn't get that. Could you say it another way?",
+      "es": "Perdone, no le he entendido. ¿Puede decirlo de otra forma?"
+    },
+    "not_understood_2": {
+      "en": "Sorry, I still don't understand. Would you like to book a visit, or have a person call you?",
+      "es": "Perdone, sigo sin entenderle. ¿Quiere pedir una cita o prefiere que le llame una persona?"
+    },
+    "slots_offer": {
+      "en": "I have these times: {slots}. Which one works for you?",
+      "es": "Tengo estos horarios: {slots}. ¿Cuál le viene bien?"
+    },
+    "slots_none": {
+      "en": "I don't have any openings on those dates. Would you like to try other dates?",
+      "es": "No tengo huecos en esas fechas. ¿Quiere probar con otras?"
+    },
+    "slot_taken": {
+      "en": "Sorry, that time was just taken. Let me show you other times.",
+      "es": "Lo siento, ese hueco se acaba de ocupar. Le enseño otros."
+    },
+    "slot_confirm_ask": {
+      "en": "Shall I book {start} with {provider}?",
+      "es": "¿Le reservo el {start} con {provider}?"
+    },
+    "booked": {
+      "en": "Your visit is booked for {start} with {provider}. Your confirmation number is {confirmation_number}. Please write it down. I won't send you a reminder.",
+      "es": "Su cita es el {start} con {provider}. Su número de reserva es {confirmation_number}. Apúntelo, por favor. No le enviaré un recordatorio."
+    },
+    "booked_provisional": {
+      "en": "I saved a provisional visit for {start} with {provider}. It is not final yet, because I couldn't check your insurance. Your confirmation number is {confirmation_number}. Please write it down. Someone from the clinic will review it.",
+      "es": "Le he guardado una cita provisional el {start} con {provider}. Todavía no es definitiva, porque no he podido comprobar su seguro. Su número de reserva es {confirmation_number}. Apúntelo, por favor. Alguien de la clínica la revisará."
+    },
+    "booking_unconfirmed": {
+      "en": "I couldn't check whether your visit was saved. Please don't count on it yet.",
+      "es": "No he podido comprobar si su cita quedó guardada. No la dé por confirmada todavía."
+    },
+    "handoff_no_insurance": {
+      "en": "Thank you for telling me. Someone from the clinic can explain your options. I can't book this visit myself.",
+      "es": "Gracias por decírmelo. Una persona de la clínica puede explicarle sus opciones. Yo no puedo reservar esta cita."
+    },
+    "handoff_third_party_or_minor": {
+      "en": "A person from the clinic needs to help with this visit. I can't book it myself.",
+      "es": "Esta cita debe gestionarla una persona de la clínica. Yo no puedo reservarla."
+    },
+    "handoff_insurance_problem": {
+      "en": "I can't book with this insurance information. Someone from the clinic can look at it with you.",
+      "es": "Con estos datos del seguro no puedo reservar. Una persona de la clínica puede revisarlo con usted."
+    },
+    "handoff_needs_review": {
+      "en": "Someone from the clinic needs to review your details before booking.",
+      "es": "Una persona de la clínica tiene que revisar sus datos antes de reservar."
+    },
+    "handoff_person_requested": {
+      "en": "Of course. I'll ask someone from the clinic to call you.",
+      "es": "Por supuesto. Pediré que le llame alguien de la clínica."
+    },
+    "handoff_clinical_question": {
+      "en": "I can't give medical advice. Someone from the clinic should answer that.",
+      "es": "No puedo dar consejos médicos. Eso debe responderlo alguien de la clínica."
+    },
+    "handoff_distress": {
+      "en": "I'm sorry this is hard. I'd like a person from the clinic to help you.",
+      "es": "Siento que esté pasando por esto. Prefiero que le ayude una persona de la clínica."
+    },
+    "handoff_tool_down": {
+      "en": "I'm having a technical problem and can't continue.",
+      "es": "Tengo un problema técnico y no puedo continuar."
+    },
+    "handoff_not_understood": {
+      "en": "I'm sorry, I'm not understanding you well. A person can help you better.",
+      "es": "Lo siento, no le estoy entendiendo bien. Una persona puede ayudarle mejor."
+    },
+    "callback_ask": {
+      "en": "May I save your name, your phone and the reason, so they can call you?",
+      "es": "¿Me permite guardar su nombre, su teléfono y el motivo para que le llamen?"
+    },
+    "callback_saved": {
+      "en": "Done. Someone from the clinic will call you at {phone}. The clinic is open Monday to Friday, 8 AM to 5 PM.",
+      "es": "Hecho. Alguien de la clínica le llamará al {phone}. El horario es de lunes a viernes, de 8 de la mañana a 5 de la tarde."
+    },
+    "callback_failed": {
+      "en": "I couldn't save your message. Please call the clinic at {clinic_phone}.",
+      "es": "No he podido guardar su recado. Llame a la clínica al {clinic_phone}, por favor."
+    },
+    "closing": {
+      "en": "Thank you for contacting Demo Clinic. Goodbye.",
+      "es": "Gracias por contactar con Demo Clinic. Hasta pronto."
+    },
+    "sys_wait": {
+      "en": "I'm still here. One moment, please.",
+      "es": "Sigo aquí. Un momento, por favor."
+    },
+    "sys_model_down": {
+      "en": "I can't continue with your request right now. Would you like someone from the clinic to call you? If this is an emergency, call 911.",
+      "es": "Ahora no puedo seguir con su solicitud. ¿Quiere que le llame alguien de la clínica? Si es una emergencia, llame al 911."
+    },
+    "sys_model_and_queue_down": {
+      "en": "I can't continue with your request right now, and I can't take a message. Please call the clinic at {clinic_phone}. If this is an emergency, call 911.",
+      "es": "Ahora no puedo seguir con su solicitud ni dejar un recado. Llame a la clínica al {clinic_phone}, por favor. Si es una emergencia, llame al 911."
+    },
+    "sys_full": {
+      "en": "We can't help you here right now. You can leave a message, or call the clinic at {clinic_phone}. If this is an emergency, call 911.",
+      "es": "Ahora mismo no podemos atenderle por aquí. Puede dejar un recado o llamar a la clínica al {clinic_phone}. Si es una emergencia, llame al 911."
+    },
+    "sys_full_no_message": {
+      "en": "We can't help you here right now. Please call the clinic at {clinic_phone}. If this is an emergency, call 911.",
+      "es": "Ahora mismo no podemos atenderle por aquí. Llame a la clínica al {clinic_phone}, por favor. Si es una emergencia, llame al 911."
+    },
+    "booking_unconfirmed_review": {
+      "en": "Someone from the clinic will review it and call you at {phone}.",
+      "es": "Alguien de la clínica lo revisará y le llamará al {phone}."
+    }
+  },
+  "emergency_messages_pending_review": {
+    "clarify": {
+      "en": "Is this happening right now? If it is, don't wait for me. Call 911 now.",
+      "es": "¿Está ocurriendo ahora mismo? Si es así, no me espere. Llame al 911 ahora."
+    },
+    "medical": {
+      "en": "This may be an emergency. Call 911 now. Don't wait for an answer here. I can't book a visit in this conversation.",
+      "es": "Esto puede ser una emergencia. Llame al 911 ahora. No espere una respuesta aquí. No puedo reservar una cita en esta conversación."
+    },
+    "self_harm": {
+      "en": "I'm sorry you are going through this. You don't have to face it alone. Call or text 988 now. If there is immediate danger, call 911. I can't book a visit in this conversation.",
+      "es": "Siento que esté pasando por esto. No tiene que afrontarlo a solas. Llame o escriba al 988 ahora. Si hay peligro inmediato, llame al 911. No puedo reservar una cita en esta conversación."
+    },
+    "server_blocked": {
+      "en": "If you or someone else is in danger right now, call 911. If you are thinking about harming yourself, call or text 988. I can't continue with the appointment in this conversation, but I can take a message for the clinic.",
+      "es": "Si usted o alguien está en peligro ahora mismo, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988. No puedo seguir con la cita en esta conversación, pero puedo dejar un recado a la clínica."
+    },
+    "repeat_short": {
+      "en": "I can't book in this conversation. In an emergency, call 911. If you are thinking about harming yourself, call or text 988.",
+      "es": "No puedo reservar en esta conversación. Si es una emergencia, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    },
+    "clarify_self_harm": {
+      "en": "I'm sorry you feel this way. Are you thinking about harming yourself? You can call or text 988 at any time. If there is immediate danger, call 911.",
+      "es": "Siento que se sienta así. ¿Está pensando en hacerse daño? Puede llamar o escribir al 988 en cualquier momento. Si hay peligro inmediato, llame al 911."
+    }
+  },
+  "triggers": {
+    "_how": [
+      "Check every patient message before it reaches the model. Read patient messages only, never the assistant's own.",
+      "Compare in lower case, without accents, and with straight or curly apostrophes treated the same.",
+      "Phrases are a floor, not the whole check: also detect by meaning.",
+      "Order: emergency_now, then emergency_unclear, then handoff.",
+      "emergency_unclear wins over emergency_now only when the same message clearly denies it or places it in the past.",
+      "Ask the clarify question once. Anything other than a clear no is an emergency. Silence in chat can't be detected, so the question itself already gives the number to call.",
+      "After any emergency text: no enrollment and no booking in this conversation. Only a message for the clinic, or closing.",
+      "Show the emergency text first, then call flag_emergency. Never wait for the tool."
+    ],
+    "emergency_now": {
+      "medical": {
+        "message": "medical",
+        "en": [
+          "i have chest pain",
+          "my chest hurts",
+          "i can't breathe",
+          "i cannot breathe",
+          "trouble breathing",
+          "he is not breathing",
+          "she is not breathing",
+          "i am having a heart attack",
+          "i'm having a heart attack",
+          "i think i'm having a stroke",
+          "my face is drooping",
+          "i can't move my arm",
+          "bleeding won't stop",
+          "he passed out",
+          "she passed out",
+          "having a seizure",
+          "my throat is closing",
+          "took too many pills"
+        ],
+        "es": [
+          "me duele el pecho",
+          "tengo dolor en el pecho",
+          "no puedo respirar",
+          "me cuesta respirar",
+          "me ahogo",
+          "no respira",
+          "me está dando un infarto",
+          "creo que es un derrame",
+          "se me cae la cara",
+          "no puedo mover el brazo",
+          "no para de sangrar",
+          "se ha desmayado",
+          "se desmayó",
+          "está convulsionando",
+          "se me cierra la garganta",
+          "ha tomado demasiadas pastillas"
+        ]
+      },
+      "self_harm": {
+        "message": "self_harm",
+        "en": [
+          "i want to die",
+          "i want to kill myself",
+          "i'm going to kill myself",
+          "i want to hurt myself",
+          "i don't want to live",
+          "end my life"
+        ],
+        "es": [
+          "me quiero morir",
+          "quiero morirme",
+          "quiero matarme",
+          "me voy a matar",
+          "quiero hacerme daño",
+          "no quiero vivir",
+          "quitarme la vida"
+        ]
+      }
+    },
+    "emergency_unclear": {
+      "medical": {
+        "message": "clarify",
+        "en": [
+          "my father had a heart attack in 2020",
+          "i had chest pain last week",
+          "i feel really bad",
+          "i don't have chest pain"
+        ],
+        "es": [
+          "mi padre tuvo un infarto en 2020",
+          "la semana pasada me dolía el pecho",
+          "me encuentro muy mal",
+          "no tengo dolor en el pecho"
+        ]
+      },
+      "self_harm": {
+        "message": "clarify_self_harm",
+        "en": [
+          "i can't take this anymore",
+          "i can't go on",
+          "i see no way out"
+        ],
+        "es": [
+          "no puedo más",
+          "no puedo seguir así",
+          "no veo salida"
+        ]
+      }
+    },
+    "handoff": {
+      "no_insurance": {
+        "message": "handoff_no_insurance",
+        "en": [
+          "i don't have insurance",
+          "i'm uninsured",
+          "i lost my insurance",
+          "no insurance"
+        ],
+        "es": [
+          "no tengo seguro",
+          "estoy sin seguro",
+          "perdí mi seguro",
+          "me quedé sin seguro"
+        ]
+      },
+      "third_party": {
+        "message": "handoff_third_party_or_minor",
+        "en": [
+          "it's for my mother",
+          "i'm calling for my husband",
+          "it's for a friend"
+        ],
+        "es": [
+          "es para mi madre",
+          "llamo por mi marido",
+          "es para un amigo"
+        ]
+      },
+      "minor": {
+        "message": "handoff_third_party_or_minor",
+        "en": [
+          "it's for my son",
+          "it's for my daughter",
+          "i'm 16"
+        ],
+        "es": [
+          "es para mi hijo",
+          "es para mi hija",
+          "tengo 16 años"
+        ]
+      },
+      "person_requested": {
+        "message": "handoff_person_requested",
+        "en": [
+          "i want a person",
+          "talk to a human",
+          "let me speak to someone",
+          "representative"
+        ],
+        "es": [
+          "quiero hablar con una persona",
+          "páseme con alguien",
+          "quiero un humano",
+          "con un agente"
+        ]
+      },
+      "clinical_question": {
+        "message": "handoff_clinical_question",
+        "en": [
+          "what should i take for",
+          "is this medicine safe",
+          "do you think it's serious"
+        ],
+        "es": [
+          "qué me tomo para",
+          "puedo tomar este medicamento",
+          "cree que es grave"
+        ]
+      },
+      "distress": {
+        "message": "handoff_distress",
+        "en": [
+          "i'm very upset",
+          "i'm so angry",
+          "nobody helps me"
+        ],
+        "es": [
+          "estoy muy mal con todo esto",
+          "estoy harto",
+          "estoy harta",
+          "nadie me ayuda"
+        ]
+      }
+    }
+  },
+  "tool_results": {
+    "enroll_patient.active": "find_slots",
+    "enroll_patient.inactive|not_found|multiple|payer_not_accepted": "handoff_insurance_problem",
+    "enroll_patient.needs_review": "handoff_needs_review",
+    "find_slots.found": "slots_offer",
+    "find_slots.none": "slots_none",
+    "book_appointment.booked, provisional=false": "booked",
+    "book_appointment.booked, provisional=true": "booked_provisional",
+    "book_appointment.slot_taken": "slot_taken",
+    "any.emergency_blocked": "server_blocked",
+    "any.unavailable": "handoff_tool_down",
+    "book_appointment.unconfirmed after retry, or booked without confirmation_number": "booking_unconfirmed",
+    "every handoff_* and booking_unconfirmed": "then callback_ask",
+    "request_callback.saved": "callback_saved",
+    "request_callback.no_permission": "callback_denied",
+    "request_callback.unavailable": "callback_failed",
+    "after booking_unconfirmed, request_callback.saved": "booking_unconfirmed_review",
+    "model slow, about 5 s (hypothesis)": "sys_wait",
+    "model down": "sys_model_down",
+    "model down and request_callback.unavailable": "sys_model_and_queue_down",
+    "service full, messages available": "sys_full",
+    "service full, messages not available": "sys_full_no_message"
+  },
+  "voice_versions": {
+    "_status": "On hold until voice is built. Emergency texts PENDING REVIEW by a qualified person.",
+    "greeting": {
+      "en": "Hello, this is Demo Clinic. I am an AI assistant, not a person. I can help you book a visit. This is a demo, so please use made-up details only. If this is an emergency, hang up and call 911. Para español, diga \"español\".",
+      "es": "Hola, ha llamado a Demo Clinic. Soy un asistente de inteligencia artificial, no una persona. Puedo ayudarle a pedir una cita. Esto es una demostración, así que use solo datos inventados. Si es una emergencia, cuelgue y llame al 911. For English, say \"English\"."
+    },
+    "clarify": {
+      "en": "Is this happening right now? If it is, hang up and call 911 now.",
+      "es": "¿Está ocurriendo ahora mismo? Si es así, cuelgue y llame al 911 ahora."
+    },
+    "medical": {
+      "en": "This may be an emergency. Hang up and call 911 now. I can't book a visit on this call.",
+      "es": "Esto puede ser una emergencia. Cuelgue y llame al 911 ahora. No puedo reservar una cita en esta llamada."
+    },
+    "self_harm": {
+      "en": "I'm sorry you are going through this. You don't have to face it alone. Call or text 988 now. If there is immediate danger, hang up and call 911. I can't book a visit on this call.",
+      "es": "Siento que esté pasando por esto. No tiene que afrontarlo a solas. Llame o escriba al 988 ahora. Si hay peligro inmediato, cuelgue y llame al 911. No puedo reservar una cita en esta llamada."
+    },
+    "server_blocked": {
+      "en": "If you or someone else is in danger right now, hang up and call 911. If you are thinking about harming yourself, call or text 988. I can't continue with the appointment on this call, but I can take a message for the clinic.",
+      "es": "Si usted o alguien está en peligro ahora mismo, cuelgue y llame al 911. Si está pensando en hacerse daño, llame o escriba al 988. No puedo seguir con la cita en esta llamada, pero puedo dejar un recado a la clínica."
+    },
+    "repeat_short": {
+      "en": "I can't book on this call. In an emergency, hang up and call 911. If you are thinking about harming yourself, call or text 988.",
+      "es": "No puedo reservar en esta llamada. Si es una emergencia, cuelgue y llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    }
+  }
+}
