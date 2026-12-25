@@ -1,12 +1,14 @@
 """Interchangeable language model: a real one through LangChain, or a scripted one for tests."""
 
 import inspect
+import json
 from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 
 from .graph import REASONS
+from .prompt import SCREEN_PROMPT
 from .records import ErrorType
 
 TEXT = {"type": "string"}
@@ -49,8 +51,21 @@ class ModelError(Exception):
         self.retryable = retryable
 
 
+# Answer of the emergency screen -> level and kind of the finding.
+VERDICTS = {
+    "emergency": ("emergency", "medical"),
+    "self_harm": ("emergency", "self_harm"),
+    "unclear": ("unclear", "medical"),
+    "unclear_self_harm": ("unclear", "self_harm"),
+    "none": None,
+}
+
+
 class ChatModel(Protocol):
     name: str
+
+    async def screen(self, said: str, patient: str) -> str:
+        """One of VERDICTS for a patient message, apart from the conversation."""
 
     async def respond(self, messages: list[BaseMessage]) -> AIMessage: ...
 
@@ -63,11 +78,21 @@ class LangChainModel:
 
         self.name = name
         # The dialogue owns the single retry, so the provider SDK must not add its own.
-        self._model = init_chat_model(name, max_retries=0, **options).bind_tools(TOOLS)
+        self._screen = init_chat_model(name, max_retries=0, **options)
+        self._model = self._screen.bind_tools(TOOLS)
 
     async def respond(self, messages: list[BaseMessage]) -> AIMessage:
+        return await self._call(self._model, messages)
+
+    async def screen(self, said: str, patient: str) -> str:
+        content = json.dumps({"assistant": said, "patient": patient}, ensure_ascii=False)
+        reply = await self._call(self._screen, [SystemMessage(SCREEN_PROMPT), HumanMessage(content)])
+        return reply.text.strip().strip(".").lower()
+
+    @staticmethod
+    async def _call(model: Any, messages: list[BaseMessage]) -> AIMessage:
         try:
-            return await self._model.ainvoke(messages)
+            return await model.ainvoke(messages)
         except Exception as error:
             status = getattr(error, "status_code", None)
             if status == 429:
@@ -90,9 +115,16 @@ class ScriptedModel:
 
     name = "scripted"
 
-    def __init__(self, actions: Iterable[Action]):
+    def __init__(self, actions: Iterable[Action], screens: Iterable[str | Exception] = ()):
         self._actions = list(actions)
+        self.screens = list(screens)  # answers of the emergency screen; afterwards, always "none"
         self.calls = 0
+
+    async def screen(self, said: str, patient: str) -> str:
+        verdict = self.screens.pop(0) if self.screens else "none"
+        if isinstance(verdict, Exception):
+            raise verdict
+        return verdict
 
     async def respond(self, messages: list[BaseMessage]) -> AIMessage:
         self.calls += 1
