@@ -115,7 +115,7 @@ class TextDialogue:
         self._choose_language(s, text_in)
         found = check(text_in)
         kind = found.kind if found and found.level == "emergency" else None
-        if not kind and s.asked and not is_clear_no(text_in):
+        if not kind and s.asked and not is_clear_no(text_in, s.asked):
             kind = s.asked
         asked_before, s.asked = s.asked, None
         if found and s.turn == 1:
