@@ -4,8 +4,10 @@ import re
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 
 from healthbot.data.runs import RunLog
+from healthbot.main import create_app
 
 ANA = ["Ana", "Prueba", "1990-01-15", "10001", "212 555 0110", "Demo Health", "DH1001"]
 
@@ -47,25 +49,27 @@ def test_an_uninsured_patient_becomes_a_case(client, chat):
     [saved] = chat("Sí, soy Luis Ejemplo, 212 555 0124")
     assert "212 555 0124" in saved
     [case] = cases(client)
-    assert (case["reason"], case["contact_name"], case["phone"]) == (
+    assert (case["reason"], case["name"], case["phone"]) == (
         "no_insurance", "Luis Ejemplo", "+12125550124")
 
 
-@pytest.mark.parametrize("payer, member, reason", [
-    ("Test Mutual", "TM1", "payer_not_accepted"),
-    ("Unknown", "X1", "other"),
-    ("Demo Health", "DH1003", None),
+EVA = ["Eva", "Inactiva", "1979-11-02", "10003", "212 555 0113", "Demo Health", "DH1003"]
+
+
+@pytest.mark.parametrize("details, reason", [
+    ([*ANA[:5], "Test Mutual", "TM1"], "payer_not_accepted"),
+    ([*ANA[:5], "Unknown", "X1"], "other"),
+    (EVA, "coverage_inactive"),
 ])
 def test_an_insurance_problem_asks_for_permission_and_keeps_the_reason(
-    client, chat, payer, member, reason
+    client, chat, details, reason
 ):
-    chat("Hola, quiero una cita", "Sí", "Sí", *ANA[:5], payer, member)
+    chat("Hola, quiero una cita", "Sí", "Sí", *details)
     assert "¿Me permite" in chat("Sí")[-1]
     assert cases(client) == []  # nothing is saved before the permission
     chat("Sí")
     [case] = cases(client)
-    assert case["type"] == "callback"
-    assert reason is None or case["reason"] == reason
+    assert (case["type"], case["reason"]) == ("callback", reason)
 
 
 def test_an_existing_patient_is_not_told_and_the_case_says_it(client, chat):
@@ -85,7 +89,7 @@ def test_refusing_the_callback_saves_nothing(client, chat):
 
 
 def test_the_route_of_a_conversation_is_saved_and_closed(client, chat):
-    runs: RunLog = client.app.state.runs
+    runs: RunLog = client.app.state.run_log
     chat("Hola, quiero una cita", "Sí", "No tengo", "Sí, soy Luis Ejemplo, 212 555 0124")
     client.portal.call(client.app.state.dialogue.close, chat.ref)
     client.portal.call(runs.flush)
@@ -98,10 +102,6 @@ def test_the_route_of_a_conversation_is_saved_and_closed(client, chat):
 
 
 def test_conversations_are_closed_when_the_service_stops(local_settings, demo_database):
-    from fastapi.testclient import TestClient
-
-    from healthbot.main import create_app
-
     app = create_app(local_settings)
     with TestClient(app, base_url="http://localhost") as client:
         ref = client.post("/api/chat/sessions").json()["call_ref"]

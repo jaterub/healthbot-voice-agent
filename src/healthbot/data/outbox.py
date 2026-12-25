@@ -15,9 +15,11 @@ from uuid import UUID, uuid5
 NAMESPACE = UUID("6f0f4a52-6a0b-4d0e-9a55-0d6c2f6f2b11")
 
 
-def case_id(call_ref: str, type_: str, reason: str) -> str:
-    """The same case always gets the same id, so copying it twice adds nothing."""
-    return str(uuid5(NAMESPACE, f"{call_ref}|{type_}|{reason}"))
+def case_id(call_ref: str, type_: str, reason: str, about: str | None = None) -> str:
+    """The same case always gets the same id, so copying it twice adds nothing.
+
+    `about` is the phone or the appointment: with another one, it is another case."""
+    return str(uuid5(NAMESPACE, f"{call_ref}|{type_}|{reason}|{about}"))
 
 
 class Outbox:

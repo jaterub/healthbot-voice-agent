@@ -213,8 +213,8 @@ def build_graph(tools: ToolPort, runs: RunLog, checkpointer: Any, timeout_s: flo
 
             new_phase = next_phase(name, outcome, phase)
             if new_phase == "handoff" and "reason" not in update:
-                reason = case_reason or REASON_FOR_RESULT.get(outcome)
-                update["reason"] = reason if reason in REASONS else "other"
+                # The operation knows best why a person is needed.
+                update["reason"] = case_reason if case_reason in REASONS else REASON_FOR_RESULT.get(outcome, "other")
             await record(
                 request, name, phase, new_phase, technical_status=result.technical_status,
                 business_result=outcome if result.technical_status == "ok" else None, started_at=started,

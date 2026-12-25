@@ -394,6 +394,22 @@ async def test_after_no_insurance_nothing_can_be_booked():
 
 
 @run
+async def test_the_message_keeps_the_reason_given_by_the_operation():
+    class Clinic(DemoClinic):
+        def enroll_patient(self, args, call_ref):
+            return ToolResult(
+                technical_status="ok", business_result="needs_review", data={"reason": "possible_duplicate"}
+            )
+
+    chat = Chat(Clinic())
+    await chat.says("Hola", CONSENT, "ok")
+    await chat.says("mis datos", ENROLL)
+    await chat.says("sí", ENROLL)
+    await chat.dialogue.leave_message("call-1", "Ana", "+12125550123", True, chat.send)
+    assert chat.clinic.cases[0]["reason"] == "possible_duplicate"
+
+
+@run
 async def test_runs_and_checkpoints_hold_no_patient_data():
     chat = Chat()
     await chat.until_slots()

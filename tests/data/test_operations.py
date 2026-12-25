@@ -258,3 +258,71 @@ async def test_wrong_arguments_are_named_without_their_values(world):
             await w.enroll("a", phone="my secret", dob="yesterday")
         assert error.value.fields == ("dob", "phone")
         assert error.value.__cause__ is None and error.value.__context__ is None
+
+
+FORM = {"permission": True, "reason": "person_requested", "language": "es", "name": "Ana"}
+
+
+@scenario
+async def test_a_corrected_phone_is_another_case(world):
+    async with world() as w:
+        for phone in ("2125550110", "2125550119", "2125550119"):
+            assert (await w.call("a", "request_callback", **FORM, phone=phone))[0] == "saved"
+        assert w.count("hb.staff_case") == 2
+
+
+@scenario
+async def test_a_callback_that_nobody_could_answer_is_refused(world):
+    async with world() as w:
+        for wrong, field in [({}, "phone"), ({"phone": "2125550110", "name": "A\x00na"}, "name")]:
+            with pytest.raises(InvalidArguments) as error:
+                await w.call("a", "request_callback", **FORM | wrong)
+            assert error.value.fields == (field,)
+        refused = FORM | {"permission": False, "name": "", "phone": ""}
+        assert (await w.call("a", "request_callback", **refused))[0] == "no_permission"
+
+
+@scenario
+async def test_a_callback_the_database_rejects_does_not_hold_back_the_rest(world):
+    async with world() as w:
+        good = {"case_id": str(uuid4()), "call_ref": "b", "reason": "other", "name": "Ana",
+                "phone": "+12125550110", "language": "es", "tried": [], "missing": []}
+        await w.outbox.add_callback(good | {"case_id": str(uuid4()), "call_ref": "a", "name": "A\x00"})
+        await w.outbox.add_callback(good)
+        await w.tools.copy_pending()
+        assert w.count("hb.staff_case") == 1
+        assert len(await w.outbox.callbacks()) == 1
+
+
+@scenario
+async def test_only_times_between_two_hours_and_sixty_days_ahead(world):
+    async with world() as w:
+        await w.enroll("a")
+        with psycopg.connect(w.url) as c:
+            soon, late = (c.execute(
+                "insert into hb.slot (provider_id, visit_type, during) select provider_id, 'first', "
+                "tstzrange(now() + %s::interval, now() + %s::interval + interval '40 minutes') "
+                "from hb.provider limit 1 returning slot_id::text", (ahead, ahead),
+            ).fetchone()[0] for ahead in ("20 minutes", "90 days"))
+        found = (await w.call("a", "find_slots", visit_type="first"))[1]["slots"]
+        assert found and soon not in [slot["slot_id"] for slot in found]
+        assert (await w.book("a", soon))[0] == (await w.book("a", late))[0] == "slot_taken"
+
+
+@scenario
+async def test_the_key_of_a_cancelled_appointment_does_not_say_booked(world):
+    async with world() as w:
+        await w.enroll("a")
+        slot = await w.slot()
+        assert (await w.book("a", slot, "k"))[0] == "booked"
+        with psycopg.connect(w.url) as c:
+            c.execute("update hb.appointment set status = 'cancelled'")
+        assert (await w.book("a", slot, "k"))[0] == "key_conflict"
+
+
+@scenario
+async def test_a_future_birth_date_is_a_mistake_not_a_minor(world):
+    async with world() as w:
+        with pytest.raises(InvalidArguments) as error:
+            await w.enroll("a", dob="2090-01-15")
+        assert error.value.fields == ("dob",)

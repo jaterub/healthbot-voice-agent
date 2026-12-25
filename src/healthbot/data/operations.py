@@ -19,6 +19,8 @@ from healthbot.db import Database
 log = logging.getLogger(__name__)
 CLINIC_TIME = ZoneInfo("America/New_York")
 ADULT_AGE = 18
+# Rule of the clinic: from 2 hours to 60 days ahead.
+BOOKABLE = "lower(during) between now() + interval '2 hours' and now() + interval '60 days'"
 
 Reason = Literal[
     "no_insurance", "third_party", "minor", "payer_not_accepted", "coverage_inactive",
@@ -42,7 +44,7 @@ def _known(allowed: set[str]) -> BeforeValidator:
 
 Phone = Annotated[str, BeforeValidator(_phone), Field(pattern=r"^\+1\d{10}$")]
 Language = Literal["en", "es"]
-Name = Annotated[str, Field(min_length=1, max_length=100)]
+Name = Annotated[str, Field(min_length=1, max_length=100, pattern=r"^[^\x00-\x1f\x7f]+$")]
 Key = Annotated[str, Field(min_length=1, max_length=100)]
 
 
@@ -94,7 +96,7 @@ class RequestCallback(Args):
     permission: bool
     reason: Reason
     language: Language
-    name: str | None = Field(None, max_length=100)
+    name: Name | None = None
     phone: Phone | None = None
     # Unknown values are dropped, not saved or logged, and the callback goes ahead.
     tried: Annotated[list[str], _known(TRIED)] = []
@@ -106,7 +108,8 @@ class RequestCallback(Args):
         """Nothing about a patient who refused is even looked at."""
         if args.get("permission") is not True:
             return {k: v for k, v in args.items() if k not in ("name", "phone")}
-        return args
+        # Without a phone nobody can call. "" fails the check of each field.
+        return {"name": "", "phone": ""} | args
 
 
 def ok(result: str, **data) -> ToolResult:
@@ -250,7 +253,7 @@ class PostgresTools:
             on conflict do nothing
             """,
             {
-                "id": case_id(call_ref, type_, reason), "type": type_, "reason": reason,
+                "id": case_id(call_ref, type_, reason, appointment_id or phone), "type": type_, "reason": reason,
                 "patient": patient_id, "appointment": appointment_id, "language": language,
                 "name": name, "phone": phone, "tried": list(tried), "missing": list(missing),
                 "created_at": created_at, "call_ref": call_ref,
@@ -304,6 +307,8 @@ class PostgresTools:
             return self._enrollment_result(previous["result"]), None
 
         today = datetime.now(CLINIC_TIME).date()
+        if args.dob > today:
+            raise InvalidArguments("dob")
         age = today.year - args.dob.year - (
             (today.month, today.day) < (args.dob.month, args.dob.day)
         )
@@ -370,7 +375,7 @@ class PostgresTools:
             rows = await (await c.execute(
                 "select slot_id, lower(during) as start, name as provider "
                 "from hb.slot s join hb.provider using (provider_id) "
-                "where visit_type = %s and lower(during) > now() "
+                f"where visit_type = %s and {BOOKABLE} "
                 "and (lower(during) at time zone %s)::date between %s and %s "
                 "and not exists (select 1 from hb.appointment a where a.status = 'booked' "
                 "  and a.provider_id = s.provider_id and a.during && s.during) "
@@ -389,10 +394,13 @@ class PostgresTools:
             if conversation["emergency_at"]:
                 return ok("emergency_blocked")
             previous = await (await c.execute(
-                "select call_ref, slot_id from hb.appointment where key = %s", (args.key,)
+                "select call_ref, slot_id, status from hb.appointment where key = %s", (args.key,)
             )).fetchone()
             if previous:
-                same = previous["call_ref"] == call_ref and str(previous["slot_id"]) == args.slot_id
+                same = (
+                    previous["call_ref"] == call_ref and str(previous["slot_id"]) == args.slot_id
+                    and previous["status"] == "booked"
+                )
                 return await self._booked(c, args.key) if same else ok("key_conflict")
 
             patient_id = conversation["patient_id"]
@@ -412,7 +420,7 @@ class PostgresTools:
             provisional = coverage["result"] == "unavailable"
 
             slot = await (await c.execute(
-                "select provider_id from hb.slot where slot_id = %s and lower(during) > now()",
+                f"select provider_id from hb.slot where slot_id = %s and {BOOKABLE}",
                 (args.slot_id,),
             )).fetchone()
             if slot is None:
@@ -459,7 +467,7 @@ class PostgresTools:
         if not args.permission:
             return ok("no_permission")
         callback = args.model_dump(exclude={"permission"}) | {
-            "case_id": case_id(call_ref, "callback", args.reason), "call_ref": call_ref,
+            "case_id": case_id(call_ref, "callback", args.reason, args.phone), "call_ref": call_ref,
         }
         try:
             await self._outbox.add_callback(callback)
@@ -499,8 +507,7 @@ class PostgresTools:
             if (await self._flag_emergency(NoArgs(), call_ref)).technical_status != "ok":
                 return
         for callback in await self._outbox.callbacks():
-            if not await self._copy_callback(callback):
-                return
+            await self._copy_callback(callback)  # one that fails must not hold back the rest
 
     @staticmethod
     async def _quietly(step) -> None:
