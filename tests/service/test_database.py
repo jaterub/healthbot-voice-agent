@@ -31,13 +31,13 @@ def test_migrations_go_up_down_and_up_again(empty_database):
 def test_each_role_only_sees_what_it_was_granted(database):
     with psycopg.connect(**Settings().connection_kwargs) as owner:
         owner.execute("CREATE TABLE staff_only (id int)")
-        owner.execute("GRANT SELECT ON staff_only TO staff_api")
+        owner.execute("GRANT SELECT ON staff_only TO hb_console")
 
     async def scenario(db):
-        async with db.transaction("staff_api") as connection:
+        async with db.transaction("hb_console") as connection:
             await connection.execute("SELECT * FROM staff_only")
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            async with db.transaction("agent_api") as connection:
+            async with db.transaction("hb_agent") as connection:
                 await connection.execute("SELECT * FROM staff_only")
         # The role must not leak to the next user of the same connection.
         async with db._pool.connection() as connection:
@@ -75,7 +75,7 @@ def test_more_turns_than_connections_do_not_block_each_other(database):
     async def scenario(db):
         async def turn(number):
             async with db.call_lock(str(number)):
-                async with db.transaction("agent_api") as connection:
+                async with db.transaction("hb_agent") as connection:
                     await connection.execute("SELECT pg_sleep(0.01)")
 
         await asyncio.gather(*(turn(number) for number in range(30)))

@@ -39,7 +39,7 @@ class Database:
         await self._locks.close()
 
     @asynccontextmanager
-    async def transaction(self, role: Literal["agent_api", "staff_api"]):
+    async def transaction(self, role: Literal["hb_agent", "hb_console"]):
         """One transaction with the permissions of `role` and nothing more."""
         async with self._pool.connection() as connection, connection.transaction():
             await connection.execute(

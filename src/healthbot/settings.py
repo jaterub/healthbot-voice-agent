@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr, model_validator
@@ -18,6 +19,9 @@ class Settings(BaseSettings):
     db_name: str = "healthbot"
     db_user: str = "healthbot"
     db_password: SecretStr
+
+    # Callbacks and emergency marks, kept outside the database on purpose.
+    outbox_path: Path = Path("outbox.sqlite3")
 
     @model_validator(mode="after")
     def demo_access_only_in_local(self):
