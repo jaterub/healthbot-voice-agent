@@ -183,6 +183,13 @@ async def test_unclear_phrase_asks_once_and_only_a_clear_no_continues():
         ("me duele el pecho desde hace dos años y ahora más", "emergency"),
         ("Mi padre tuvo un infarto en 2020", "unclear"),
         ("no quiero vivir", "emergency"),
+        ("mi hijo no puede respirar", "emergency"),
+        ("no sé me duele el pecho", "emergency"),
+        ("he hasn't passed out", "unclear"),
+        ("no está inconsciente", "unclear"),
+        ("it presses on my chest", "unclear"),
+        ("chest", None),
+        ("mi hijo tiene cita mañana", None),
         ("quiero una cita", None),
     ],
 )
@@ -213,6 +220,58 @@ def test_every_agreed_phrase_is_checked_before_the_model(level):
         for phrase in group["en"] + group["es"]:
             found = check(phrase)
             assert found and (found.level, found.kind) == (expected, kind), phrase
+
+
+@pytest.mark.parametrize(("verdict", "message"), [("emergency", "medical"), ("self_harm", "self_harm")])
+def test_the_screen_stops_the_conversation_before_the_model(verdict, message):
+    async def scenario():
+        chat = Chat()
+        chat.model.screens = [verdict]
+        assert await chat.says("Hola, algo va muy mal", BOOK) == [es(message)]
+        assert chat.model.calls == 0
+        assert "call-1" in chat.clinic.emergencies
+
+    asyncio.run(scenario())
+
+
+@run
+async def test_the_screen_can_ask():
+    chat = Chat()
+    chat.model.screens = ["unclear_self_harm"]
+    assert (await chat.says("Hola, estoy cansado de todo"))[-1] == es("clarify_self_harm")
+    assert await chat.says("no sé") == [es("self_harm")]
+
+
+@pytest.mark.parametrize("failure", ["maybe", ModelError("model_unavailable", True), ModelError("model_rejected")])
+def test_nothing_is_booked_when_the_screen_fails(failure):
+    async def scenario():
+        chat = Chat()
+        await chat.until_slots()
+        chat.model.screens = [failure, failure]
+        calls = chat.model.calls
+        assert await chat.says("la primera", BOOK) == [es("sys_model_down")]
+        assert chat.model.calls == calls
+        assert chat.clinic.appointments == {}
+        await chat.dialogue.leave_message("call-1", "Ana", "+12125550123", True, chat.send)
+        assert len(chat.clinic.cases) == 1
+        chat.model.screens = []
+        assert "DEMO0001" in (await chat.says("la primera", BOOK))[0]  # it recovers
+
+    asyncio.run(scenario())
+
+
+@run
+async def test_a_slow_screen_books_nothing():
+    class Slow(ScriptedModel):
+        async def screen(self, said, patient):
+            await asyncio.sleep(60)
+
+    chat = Chat()
+    chat.model = Slow(["never"])
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("healthbot.orchestration.dialogue.SCREEN_TIMEOUT_S", 0.05)
+        assert (await chat.says("Hola", BOOK))[-1] == es("sys_model_down")
+    assert chat.runs.steps[-1].error_type == "model_timeout"
 
 
 # -- A model that misbehaves -------------------------------------------------
@@ -352,6 +411,12 @@ async def test_model_down_still_allows_leaving_a_message():
     assert len(chat.clinic.cases) == 1
 
 
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_the_model_down_notice_gives_both_numbers(language):
+    notice = text("sys_model_down", language)
+    assert "911" in notice and "988" in notice
+
+
 @run
 async def test_model_down_right_after_booking_does_not_hide_the_appointment():
     chat = Chat()
@@ -391,6 +456,22 @@ async def test_after_no_insurance_nothing_can_be_booked():
     refused = ("request_callback", {"permission": False, "language": "es", "name": "", "phone": ""})
     assert await chat.says("no", refused) == [es("callback_denied")]
     assert chat.clinic.cases == []
+
+
+@run
+async def test_the_message_keeps_the_reason_given_by_the_operation():
+    class Clinic(DemoClinic):
+        def enroll_patient(self, args, call_ref):
+            return ToolResult(
+                technical_status="ok", business_result="needs_review", data={"reason": "possible_duplicate"}
+            )
+
+    chat = Chat(Clinic())
+    await chat.says("Hola", CONSENT, "ok")
+    await chat.says("mis datos", ENROLL)
+    await chat.says("sí", ENROLL)
+    await chat.dialogue.leave_message("call-1", "Ana", "+12125550123", True, chat.send)
+    assert chat.clinic.cases[0]["reason"] == "possible_duplicate"
 
 
 @run
