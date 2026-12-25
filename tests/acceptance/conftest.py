@@ -1,4 +1,7 @@
 """Release cases for E1. They check what is left in PostgreSQL, not only the answer.
+
+The conversation, the operations, the database and the console are the real ones. Only the
+language model is scripted, so these cases say nothing about how well a model understands.
 """
 import json
 from concurrent.futures import Future
@@ -10,6 +13,9 @@ import pytest
 from psycopg import sql
 from psycopg.rows import dict_row
 
+from healthbot.orchestration.dialogue import TextDialogue
+from healthbot.orchestration.model import ScriptedModel
+from healthbot.orchestration.records import MemoryRunLog
 from healthbot.settings import Settings
 
 
@@ -32,8 +38,8 @@ def people():
 class Records:
     """Reads the database of the test as its owner."""
 
-    def __init__(self, name: str):
-        self.name = name
+    def __init__(self):
+        self.name = Settings().db_name
 
     def rows(self, query, *args) -> list[dict]:
         with psycopg.connect(**Settings().connection_kwargs, row_factory=dict_row) as c:
@@ -74,8 +80,8 @@ class Records:
 
 
 @pytest.fixture
-def records(database):
-    return Records(Settings().db_name)
+def records(demo_database):
+    return Records()
 
 
 class Call:
@@ -102,20 +108,86 @@ def new_call(client):
 
 
 class Chat:
-    """What a patient does on the page: write, and read the replies."""
+    """What a patient does on the page. The model does exactly what each message says."""
 
-    def __init__(self, client):
-        self._client = client
+    def __init__(self, client, model):
+        self._client, self._model = client, model
         self.ref = client.post("/api/chat/sessions").json()["call_ref"]
 
-    def write(self, text: str) -> list[str]:
+    def write(self, text: str, *actions) -> list[str]:
+        """Without actions, the model is down."""
+        self._model.do(actions)
         response = self._client.post(
             f"/api/chat/sessions/{self.ref}/messages", json={"text": text})
         assert response.status_code == 200
         events = [json.loads(line) for line in response.text.splitlines()]
-        return [event["message"] for event in events if "message" in event]
+        assert not any("error" in event for event in events)
+        return [event["message"] for event in events]
+
+    def leave_message(self, **form) -> dict:
+        """The form that the page offers when the conversation cannot continue."""
+        response = self._client.post(f"/api/chat/sessions/{self.ref}/callback", json=form)
+        assert response.status_code == 200
+        return response.json()
+
+    def until_openings(self, person: dict) -> list[str]:
+        """Consent, details read back, enrollment and openings shown."""
+        self.write("Hola, quiero una cita", "¿Está de acuerdo?")
+        self.write("Sí", ("record_consent", {"granted": True}), "Dígame sus datos")
+        self.write("Mis datos", ("enroll_patient", person))
+        return self.write("Todo bien", ("enroll_patient", person), ("find_slots", {"range": {}}))
+
+
+class Model(ScriptedModel):
+    def do(self, actions) -> None:
+        self._actions = list(actions)
 
 
 @pytest.fixture
-def new_chat(client):
-    return lambda: Chat(client)
+def runs():
+    """What engineering can see of each conversation."""
+    return MemoryRunLog()
+
+
+@pytest.fixture
+def new_chat(client, runs):
+    model = Model([])
+    client.app.state.dialogue = TextDialogue(client.app.state.tools, runs, lambda: model)
+    return lambda: Chat(client, model)
+
+
+@pytest.fixture
+def book_first_opening():
+    """The model books the first opening that it was shown."""
+    def action(messages):
+        shown = [json.loads(m.content) for m in messages if m.type == "tool"]
+        slots = [s for answer in shown for s in answer.get("data", {}).get("slots", [])]
+        return "book_appointment", {"slot_id": slots[0]["slot_id"]}
+    return action
+
+
+class Staff:
+    """What a person of the clinic does in the console."""
+
+    def __init__(self, client, user: str):
+        self._client, self._headers = client, {"X-Demo-User": user}
+
+    def get(self, path: str, **params):
+        return self._client.get(f"/api/console/{path}", headers=self._headers, params=params)
+
+    def post(self, path: str, **body):
+        return self._client.post(f"/api/console/{path}", headers=self._headers, json=body)
+
+    def cases(self, **params) -> list[dict]:
+        return self.get("cases", **params).json()["data"]["cases"]
+
+    def act(self, case: dict, action: str, **body) -> str:
+        return self.post(f"cases/{case['case_id']}/{action}", **body).json()["business_result"]
+
+
+@pytest.fixture
+def staff(client):
+    return SimpleNamespace(
+        one=Staff(client, "demo-support-1"), two=Staff(client, "demo-support-2"),
+        engineering=Staff(client, "demo-engineering"), business=Staff(client, "demo-business"),
+    )
