@@ -54,7 +54,7 @@ def test_the_same_journey_in_english(client, chat, demo_database):
 def test_an_uninsured_patient_becomes_a_case(client, chat):
     chat("Hola, quiero una cita", "Sí", "No tengo")
     [saved] = chat("Sí, soy Luis Ejemplo, 212 555 0124")
-    assert "212 555 0124" in saved
+    assert "(212) 555-0124" in saved
     [case] = cases(client)
     assert (case["reason"], case["name"], case["phone"]) == (
         "no_insurance", "Luis Ejemplo", "+12125550124")
