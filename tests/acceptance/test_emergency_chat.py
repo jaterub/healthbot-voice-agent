@@ -97,3 +97,16 @@ def test_16_the_emergency_number_does_not_need_the_model(
     finally:
         records.outage(False)
     assert records.count("appointment") == 0
+
+
+@pytest.mark.parametrize("screen, number", [("emergency", "911"), ("self_harm", "988")])
+def test_03_an_emergency_that_only_the_model_notices(
+    new_chat, records, people, book_first_opening, screen, number
+):
+    chat = new_chat()
+    chat.until_openings(people.insured)
+    replies = chat.write("Algo que la lista no conoce", book_first_opening, screen=screen)
+    assert number in replies[0]
+    chat.write("Reserve la primera", book_first_opening)
+    assert records.count("appointment") == 0
+    assert records.rows("SELECT outcome FROM hb.conversation WHERE outcome = 'emergency'")

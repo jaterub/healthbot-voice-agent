@@ -6,6 +6,7 @@ import pytest
 
 from healthbot.main import create_app
 from healthbot.orchestration.dialogue import TextDialogue
+from healthbot.orchestration.model import ModelError
 
 LUIS = {"language": "es", "name": "Luis Ficticio", "phone": "+12125550111"}
 
@@ -167,8 +168,19 @@ def test_15_the_model_is_down(new_chat, staff, when):
         chat.write("Hola, quiero una cita", "¿Está de acuerdo?")
     replies = chat.write("Hola, quiero una cita")
     assert "¿Quiere que le llame alguien de la clínica?" in replies[-1]
-    assert "911" in replies[-1]
+    assert "911" in replies[-1] and "988" in replies[-1]
 
     assert chat.leave_message(permission=True, **LUIS)["business_result"] == "saved"
     [case] = staff.one.cases()
     assert (case["name"], case["phone"]) == (LUIS["name"], LUIS["phone"])
+
+
+def test_15_nothing_is_booked_if_nobody_checked_the_message(
+    new_chat, records, people, book_first_opening
+):
+    chat = new_chat()
+    chat.until_openings(people.insured)
+    replies = chat.write(
+        "La primera", book_first_opening, screen=ModelError("model_unavailable"))
+    assert "911" in replies[-1] and "988" in replies[-1]
+    assert records.count("appointment") == 0
