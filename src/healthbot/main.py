@@ -9,7 +9,7 @@ from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from healthbot.api import chat, console
+from healthbot.api import chat, console, use_cases
 from healthbot.contracts import Dialogue
 from healthbot.db import Database
 from healthbot.settings import Settings
@@ -56,5 +56,6 @@ def create_app(
 
     app.include_router(chat.router)
     app.include_router(console.router)
+    app.include_router(use_cases.router)
     app.mount("/", StaticFiles(directory=Path(__file__).parent / "web/static", html=True))
     return app
