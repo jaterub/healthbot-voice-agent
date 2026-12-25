@@ -20,6 +20,12 @@ class Message(BaseModel):
     text: str = Field(min_length=1, max_length=1_000)
 
 
+@router.get("/info")
+def info(request: Request) -> dict:
+    """So that the page can say, before anybody writes, that no real model is answering."""
+    return {"simulated": not request.app.state.settings.model}
+
+
 @router.post("/sessions", status_code=201)
 def start_session() -> dict:
     # The server creates the reference; neither the patient nor the model chooses it.

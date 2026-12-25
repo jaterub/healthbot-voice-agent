@@ -48,6 +48,13 @@ def test_chat_answers_without_any_key(client):
     assert question["message"].startswith("[Modelo simulado")
 
 
+def test_the_page_can_tell_whether_the_model_is_simulated(client, local_settings):
+    assert client.get("/api/chat/info").json() == {"simulated": True}
+    real = create_app(local_settings.model_copy(update={"model": "any:model"}))
+    with TestClient(real, base_url="http://localhost") as client:
+        assert client.get("/api/chat/info").json() == {"simulated": False}
+
+
 def test_messages_sent_before_a_failure_still_reach_the_patient(local_settings):
     class FailsAfterFirstMessage:
         async def turn(self, call_ref, text, send):
