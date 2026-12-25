@@ -3,9 +3,12 @@ import json
 import logging
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+
+from healthbot.contracts import ToolResult
+from healthbot.data.operations import InvalidArguments, Language, Reason
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 log = logging.getLogger(__name__)
@@ -55,3 +58,24 @@ async def send_message(
             yield json.dumps(event, ensure_ascii=False) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+class CallbackForm(BaseModel):
+    permission: bool
+    reason: Reason = "person_requested"
+    language: Language
+    name: str = Field(min_length=1, max_length=100)
+    phone: str = Field(min_length=10, max_length=20)
+
+
+@router.post("/sessions/{call_ref}/callback")
+async def request_callback(
+    call_ref: UUID, form: CallbackForm, request: Request
+) -> ToolResult:
+    """Leaves a message for a person without the model, and with the database down."""
+    try:
+        return await request.app.state.tools.call(
+            "request_callback", form.model_dump() | {"missing": ["contact_only"]}, str(call_ref)
+        )
+    except InvalidArguments:
+        raise HTTPException(422, "Invalid request") from None

@@ -28,6 +28,9 @@ services:
       <<: *db-env
       HEALTHBOT_ENVIRONMENT: local
       HEALTHBOT_DEMO_ACCESS: "true"
+      HEALTHBOT_OUTBOX_PATH: /data/outbox.sqlite3
+    volumes:
+      - outbox:/data # apart from the database, so an outage does not lose callbacks
     ports:
       - "127.0.0.1:8010:8000" # this computer only
     depends_on:
@@ -42,3 +45,4 @@ services:
 
 volumes:
   postgres_data:
+  outbox:
