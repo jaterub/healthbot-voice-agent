@@ -1,9 +1,8 @@
 import asyncio
 import time
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from uuid import uuid4
-
-import pytest
 
 from healthbot.data.runs import RunLog
 from healthbot.db import Database
@@ -22,22 +21,36 @@ def with_runs(scenario, settings=None):
     return asyncio.run(main())
 
 
+def now():
+    return datetime.now(UTC)
+
+
+def run_of(run_id, origin="chat", use_case=None):
+    return SimpleNamespace(run_id=run_id, call_ref="x", origin=origin, use_case=use_case,
+                           graph_version="1", started_at=now())
+
+
 def step(run_id, seq=1, **changes):
-    return dict(
+    return SimpleNamespace(**dict(
         run_id=run_id, call_ref="x", turn=1, seq=seq, node="record_consent",
-        technical_status="ok", business_result="saved", started_at=datetime.now(UTC),
+        technical_status="ok", business_result="saved", started_at=now(),
         duration_ms=3, attempts=1,
-    ) | changes
+    ) | changes)
+
+
+def end(run_id, status, result, matched_expected=None):
+    return SimpleNamespace(run_id=run_id, ended_at=now(), status=status, result=result,
+                           matched_expected=matched_expected)
 
 
 def test_a_run_keeps_its_steps_in_order(database):
     async def scenario(runs):
-        run_id = uuid4()
-        runs.start(run_id, "x", "1", origin="test", use_case="new_patient_booked")
-        runs.step(step(run_id, 2, node="assistant", business_result=None,
+        run_id = str(uuid4())
+        await runs.start(run_of(run_id, "test", "new_patient_booked"))
+        await runs.step(step(run_id, 2, node="assistant", business_result=None,
                              model="simulated", input_tokens=10, output_tokens=5))
-        runs.step(step(run_id, 1))
-        runs.finish(run_id, "ok", "booked", matched_expected=True)
+        await runs.step(step(run_id, 1))
+        await runs.finish(end(run_id, "ok", "booked", True))
         await runs.flush()
         run = (await runs.get_run(run_id)).data["run"]
         assert [s["node"] for s in run["steps"]] == ["record_consent", "assistant"]
@@ -49,26 +62,25 @@ def test_a_run_keeps_its_steps_in_order(database):
 
 def test_patient_text_is_rejected_and_the_run_is_marked_incomplete(database, caplog):
     async def scenario(runs):
-        run_id = uuid4()
-        runs.start(run_id, "x", "1")
-        runs.step(step(run_id, business_result="My chest hurts"))
-        with pytest.raises(ValueError):
-            runs.step(step(run_id, patient_name="Ana"))
+        run_id = str(uuid4())
+        await runs.start(run_of(run_id))
+        await runs.step(step(run_id, business_result="My chest hurts"))
+        await runs.step(step(run_id, patient_name="Ana"))
         await runs.flush()
         run = (await runs.get_run(run_id)).data["run"]
         assert run["steps"] == [] and run["incomplete"]
 
     with_runs(scenario)
-    assert "chest" not in caplog.text
+    assert "chest" not in caplog.text and "Ana" not in caplog.text
 
 
 def test_database_down_does_not_break_the_conversation():
     async def scenario(runs):
-        run_id = uuid4()
+        run_id = str(uuid4())
         before = time.monotonic()
-        runs.start(run_id, "x", "1")
-        runs.step(step(run_id))
-        runs.finish(run_id, "failed")
+        await runs.start(run_of(run_id))
+        await runs.step(step(run_id))
+        await runs.finish(end(run_id, "failed", "abandoned"))
         assert time.monotonic() - before < 0.1
         await runs.flush()
         assert (await runs.get_run(run_id)).technical_status == "unavailable"

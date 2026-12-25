@@ -1,7 +1,7 @@
 """Which nodes each conversation went through. Codes only, never patient data."""
 import asyncio
 import logging
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 
 from psycopg import Error, OperationalError
@@ -11,11 +11,6 @@ from healthbot.contracts import ToolResult
 from healthbot.db import Database
 
 log = logging.getLogger(__name__)
-STEP = (
-    "run_id", "seq", "call_ref", "turn", "node", "technical_status", "business_result",
-    "phase_from", "phase_to", "error_type", "started_at", "duration_ms", "attempts",
-    "model", "input_tokens", "output_tokens",
-)
 
 
 class RunLog:
@@ -29,45 +24,35 @@ class RunLog:
         self._pending: asyncio.Queue = asyncio.Queue(maxsize=1_000)
         self._writer: asyncio.Task | None = None
 
-    def start(
-        self, run_id: UUID, call_ref: str, graph_version: str,
-        origin: Literal["chat", "test"] = "chat", use_case: str | None = None,
-    ) -> None:
-        self._later(
-            run_id,
-            """INSERT INTO hb.run (run_id, call_ref, graph_version, origin, use_case)
-               VALUES (%s, %s, %s, %s, %s)""",
-            run_id, call_ref, graph_version, origin, use_case,
-        )
+    async def start(self, run: Any) -> None:
+        self._insert("hb.run", run)
 
-    def step(self, record: dict[str, Any]) -> None:
-        """`record` uses the names in STEP. An unknown name is an error, not a new column."""
-        if unknown := record.keys() - set(STEP):
-            raise ValueError(f"Unknown step fields: {sorted(unknown)}")
-        columns = [name for name in STEP if name in record]
-        self._later(
-            record["run_id"],
-            f"""INSERT INTO hb.run_step ({", ".join(columns)})
-                VALUES ({", ".join(["%s"] * len(columns))})""",
-            *(record[name] for name in columns),
-        )
+    async def step(self, record: Any) -> None:
+        self._insert("hb.run_step", record)
 
-    def finish(
-        self, run_id: UUID, status: Literal["ok", "handed_off", "failed", "blocked"],
-        result: str | None = None, matched_expected: bool | None = None,
-    ) -> None:
+    async def finish(self, end: Any) -> None:
         self._later(
-            run_id,
-            """UPDATE hb.run SET ended_at = now(), status = %s, result = %s, matched_expected = %s
+            end.run_id,
+            """UPDATE hb.run SET ended_at = %s, status = %s, result = %s, matched_expected = %s
                WHERE run_id = %s""",
-            status, result, matched_expected, run_id,
+            end.ended_at, end.status, end.result, end.matched_expected, end.run_id,
+        )
+
+    def _insert(self, table: str, record: Any) -> None:
+        # The records of the conversation graph have the names of the columns.
+        values = vars(record)
+        self._later(
+            record.run_id,
+            f"""INSERT INTO {table} ({", ".join(values)})
+                VALUES ({", ".join(["%s"] * len(values))})""",
+            *values.values(),
         )
 
     async def flush(self) -> None:
         """Wait until everything is saved or has failed. For tests and for shutdown."""
         await self._pending.join()
 
-    def _later(self, run_id: UUID, query: str, *args) -> None:
+    def _later(self, run_id: str, query: str, *args) -> None:
         try:
             self._pending.put_nowait((run_id, query, args))
         except asyncio.QueueFull:
