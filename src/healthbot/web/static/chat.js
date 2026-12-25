@@ -50,6 +50,7 @@ function show(text, kind = '') {
 
 function restart() {
   round += 1;
+  if (callRef) fetch(`api/chat/sessions/${callRef}/end`, { method: 'POST' }).catch(() => {}); // it also closes on its own
   callRef = null;
   modelFailed = false;
   $('messages').replaceChildren();

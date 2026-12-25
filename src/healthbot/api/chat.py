@@ -62,6 +62,13 @@ async def send_message(
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
+@router.post("/sessions/{call_ref}/end", status_code=204)
+async def end_session(call_ref: UUID, request: Request) -> None:
+    """The patient starts over. A conversation left open is closed later on its own."""
+    if request.app.state.last_message.pop(str(call_ref), None) is not None:
+        await request.app.state.dialogue.close(str(call_ref))
+
+
 class CallbackForm(BaseModel):
     permission: bool
     reason: Reason = "person_requested"

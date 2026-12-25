@@ -98,7 +98,8 @@ def test_refusing_the_callback_saves_nothing(client, chat):
 def test_the_route_of_a_conversation_is_saved_and_closed(client, chat):
     runs: RunLog = client.app.state.run_log
     chat("Hola, quiero una cita", "Sí", "No tengo", "Sí, soy Luis Ejemplo, 212 555 0124")
-    client.portal.call(client.app.state.dialogue.close, chat.ref)
+    for _ in range(2):  # ending it again does nothing
+        assert client.post(f"/api/chat/sessions/{chat.ref}/end").status_code == 204
     client.portal.call(runs.flush)
     [header] = client.portal.call(runs.list_runs).data["runs"]
     run = client.portal.call(runs.get_run, header["run_id"]).data["run"]
