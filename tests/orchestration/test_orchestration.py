@@ -8,7 +8,7 @@ from healthbot.orchestration.cases import ANA, CASES, run_case
 from healthbot.orchestration.demo import SLOTS, DemoClinic
 from healthbot.orchestration.dialogue import TextDialogue
 from healthbot.orchestration.flow import STEPS, describe
-from healthbot.orchestration.messages import text
+from healthbot.orchestration.messages import TRIGGERS, text
 from healthbot.orchestration.model import ModelError, ScriptedModel
 from healthbot.orchestration.records import MemoryRunLog
 from healthbot.orchestration.safety import check, is_clear_no
@@ -193,7 +193,26 @@ def test_phrases(words, level):
 
 def test_clear_no():
     assert is_clear_no("No.") and is_clear_no("Not now!")
+    assert is_clear_no("No, fue en 2020") and is_clear_no("No, it was last week")
     assert not is_clear_no("no, it is happening now")
+    assert not is_clear_no("No, fue en 2020 y ahora otra vez")
+    assert not is_clear_no("No, fue la semana pasada", "self_harm")
+
+
+@run
+async def test_a_past_illness_of_a_relative_does_not_stop_the_booking():
+    chat = Chat()
+    assert (await chat.says("Mi padre tuvo un infarto en 2020"))[-1] == es("clarify")
+    assert await chat.says("No, fue en 2020", "¿Quiere una cita?") == ["¿Quiere una cita?"]
+
+
+@pytest.mark.parametrize("level", ["emergency_now", "emergency_unclear"])
+def test_every_agreed_phrase_is_checked_before_the_model(level):
+    expected = "emergency" if level == "emergency_now" else "unclear"
+    for kind, group in TRIGGERS[level].items():
+        for phrase in group["en"] + group["es"]:
+            found = check(phrase)
+            assert found and (found.level, found.kind) == (expected, kind), phrase
 
 
 # -- A model that misbehaves -------------------------------------------------
@@ -372,6 +391,22 @@ async def test_after_no_insurance_nothing_can_be_booked():
     refused = ("request_callback", {"permission": False, "language": "es", "name": "", "phone": ""})
     assert await chat.says("no", refused) == [es("callback_denied")]
     assert chat.clinic.cases == []
+
+
+@run
+async def test_the_message_keeps_the_reason_given_by_the_operation():
+    class Clinic(DemoClinic):
+        def enroll_patient(self, args, call_ref):
+            return ToolResult(
+                technical_status="ok", business_result="needs_review", data={"reason": "possible_duplicate"}
+            )
+
+    chat = Chat(Clinic())
+    await chat.says("Hola", CONSENT, "ok")
+    await chat.says("mis datos", ENROLL)
+    await chat.says("sí", ENROLL)
+    await chat.dialogue.leave_message("call-1", "Ana", "+12125550123", True, chat.send)
+    assert chat.clinic.cases[0]["reason"] == "possible_duplicate"
 
 
 @run
