@@ -60,8 +60,10 @@ def shared_demo_database():
 
 
 @pytest.fixture
-def local_settings(demo_database):
-    return Settings(environment="local", demo_access=True)
+def local_settings(demo_database, tmp_path):
+    return Settings(
+        environment="local", demo_access=True, outbox_path=tmp_path / "outbox.sqlite3"
+    )
 
 
 @pytest.fixture
