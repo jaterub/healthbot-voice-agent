@@ -1,4 +1,4 @@
-// Fixed texts shown without the model. Same wording as the approved message list (e1-4).
+// Fixed texts shown without the model. Same wording as the approved message list (e1-6).
 const TEXTS = {
   es: {
     other: 'English', again: 'Empezar de nuevo', title: 'Pida su cita por escrito',
@@ -9,7 +9,7 @@ const TEXTS = {
     check: 'Escriba su nombre y un teléfono de EE. UU. con 10 cifras.', permission: 'Marque la casilla para que podamos guardar su recado.',
     greeting: 'Hola, está en contacto con Demo Clinic. Soy un asistente de inteligencia artificial, no una persona. Puedo ayudarle a pedir una cita. Esto es una demostración, así que use solo datos inventados. Si es una emergencia, llame al 911.',
     wait: 'Sigo aquí. Un momento, por favor.',
-    modelDown: 'Ahora no puedo seguir con su solicitud. ¿Quiere que le llame alguien de la clínica? Si es una emergencia, llame al 911.',
+    modelDown: 'Ahora no puedo seguir con su solicitud. ¿Quiere que le llame alguien de la clínica? Si es una emergencia, llame al 911. Si está pensando en hacerse daño, llame o escriba al 988.',
     saved: 'Hecho. Alguien de la clínica le llamará al {phone}. El horario es de lunes a viernes, de 8 de la mañana a 5 de la tarde.',
     failed: 'No he podido guardar su recado. Llame a la clínica al (202) 555-0142, por favor.',
   },
@@ -22,7 +22,7 @@ const TEXTS = {
     check: 'Enter your name and a 10-digit US phone number.', permission: 'Check the box so we can save your message.',
     greeting: 'Hello, this is Demo Clinic. I am an AI assistant, not a person. I can help you book a visit. This is a demo, so please use made-up details only. If this is an emergency, call 911.',
     wait: "I'm still here. One moment, please.",
-    modelDown: "I can't continue with your request right now. Would you like someone from the clinic to call you? If this is an emergency, call 911.",
+    modelDown: "I can't continue with your request right now. Would you like someone from the clinic to call you? If this is an emergency, call 911. If you are thinking about harming yourself, call or text 988.",
     saved: 'Done. Someone from the clinic will call you at {phone}. The clinic is open Monday to Friday, 8 AM to 5 PM.',
     failed: "I couldn't save your message. Please call the clinic at (202) 555-0142.",
   },
@@ -107,7 +107,7 @@ $('write').addEventListener('submit', async (event) => {
   show(text, 'mine');
   busy(true);
   let waiting = null;
-  let answered = false;
+  let last = ''; // last thing the service said
   const timer = setTimeout(() => { if (mine === round) waiting = show(TEXTS[language].wait); }, 5000);
   const settle = () => { clearTimeout(timer); waiting?.remove(); waiting = null; };
   let failed = false;
@@ -115,7 +115,7 @@ $('write').addEventListener('submit', async (event) => {
     await ask(text, (item) => {
       if (mine !== round) return;
       settle();
-      if (item.message) { answered = true; show(item.message); }
+      if (item.message) { last = item.message; show(last); }
       if (item.error) failed = true;
     });
   } catch {
@@ -124,9 +124,10 @@ $('write').addEventListener('submit', async (event) => {
   settle();
   if (mine !== round) return;
   busy(false);
-  if (failed || !answered) {
+  if (failed || !last) {
     modelFailed = true;
-    show(TEXTS[language].modelDown, 'fixed');
+    // The service may have given this notice itself. Any other text before the failure does not replace it.
+    if (last !== TEXTS.es.modelDown && last !== TEXTS.en.modelDown) show(TEXTS[language].modelDown, 'fixed');
     openForm(true);
   }
 });
@@ -137,6 +138,7 @@ $('call').addEventListener('submit', async (event) => {
   const name = $('name').value.trim();
   const phone = $('tel').value.trim();
   const digits = phone.replace(/\D/g, '');
+  const readable = digits.replace(/^1?(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
   if (!name || !/^1?\d{10}$/.test(digits)) return problem('check');
   if (!$('allow').checked) return problem('permission');
   const mine = round;
@@ -153,7 +155,7 @@ $('call').addEventListener('submit', async (event) => {
   $('ask').disabled = false;
   if (mine !== round) return;
   if (outcome === 'check') return problem('check');
-  show(TEXTS[language][outcome].replace('{phone}', phone), 'fixed');
+  show(TEXTS[language][outcome].replace('{phone}', readable), 'fixed');
   if (outcome === 'saved') $('call').reset();
   openForm(false);
 });

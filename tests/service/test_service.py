@@ -1,4 +1,5 @@
 import json
+from importlib.resources import files
 from uuid import uuid4
 
 import psycopg
@@ -24,6 +25,14 @@ def test_emergency_notice_is_in_the_page_itself(client):
     # It must be seen even if the script or the service fail.
     page = client.get("/").text
     for text in ("¿Es una emergencia?", "Is this an emergency?", 'href="tel:911"', 'href="tel:988"'):
+        assert text in page
+
+
+def test_page_keeps_the_approved_words_for_when_the_model_is_down(client):
+    messages = json.loads(files("healthbot.orchestration").joinpath("messages_e1.json").read_text("utf-8"))
+    page = client.get("/chat.js").text
+    for text in messages["messages"]["sys_model_down"].values():
+        assert "988" in text
         assert text in page
 
 
