@@ -11,17 +11,20 @@ class StaffUser(BaseModel):
     is_test: bool
 
 
-# Local demo only. Real sign-in will replace `current_user`, not the role checks.
-DEMO_USERS = {
-    user.staff_id: user
-    for user in (
-        StaffUser(staff_id="demo-support", display_name="Demo · Atención",
-                  roles={"support"}, is_test=True),
-        StaffUser(staff_id="demo-engineering", display_name="Demo · Ingeniería",
-                  roles={"engineering"}, is_test=True),
-        StaffUser(staff_id="demo-business", display_name="Demo · Negocio",
-                  roles={"business"}, is_test=True),
+def _demo(number: int, name: str, role: str) -> StaffUser:
+    return StaffUser(
+        staff_id=f"00000000-0000-4000-8000-{number:012}",
+        display_name=name, roles={role}, is_test=True,
     )
+
+
+# Stands in for the sign-in provider, in local only. Same ids as data/demo_data.sql.
+# Not read from the database, so support can still see callbacks when it is down.
+DEMO_USERS = {
+    "demo-support-1": _demo(1, "Support One (demo)", "support"),
+    "demo-support-2": _demo(2, "Support Two (demo)", "support"),
+    "demo-engineering": _demo(3, "Engineering (demo)", "engineering"),
+    "demo-business": _demo(4, "Business (demo)", "business"),
 }
 
 

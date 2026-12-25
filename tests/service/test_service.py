@@ -1,13 +1,15 @@
 import json
 from uuid import uuid4
 
+import psycopg
 import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from healthbot.access import require_role
+from healthbot.access import DEMO_USERS, require_role
 from healthbot.contracts import ToolResult
+from healthbot.data import demo
 from healthbot.main import create_app
 from healthbot.settings import Settings
 
@@ -70,7 +72,7 @@ def test_roles_are_checked_by_the_server(local_settings):
             headers = {"X-Demo-User": user} if user else {}
             return client.get("/api/only-support", headers=headers).status_code
 
-        assert status("demo-support") == 200
+        assert status("demo-support-1") == 200
         assert status("demo-business") == 403
         assert status("nobody") == 401
         assert status(None) == 401
@@ -78,9 +80,9 @@ def test_roles_are_checked_by_the_server(local_settings):
 
 def test_demo_users_do_not_exist_when_demo_access_is_off(database):
     with TestClient(create_app(Settings()), base_url="http://localhost") as client:
-        headers = {"X-Demo-User": "demo-support"}
+        headers = {"X-Demo-User": "demo-support-1"}
         assert client.get("/api/console/me", headers=headers).status_code == 401
-        assert client.get("/api/console/demo-users").json() == []
+        assert client.get("/api/console/demo-users").json() == {}
 
 
 def test_demo_access_refuses_to_start_outside_local(monkeypatch):
@@ -102,3 +104,20 @@ def test_an_outage_never_looks_like_a_business_result():
         ToolResult(technical_status="unavailable", business_result="not_found")
     with pytest.raises(ValidationError):
         ToolResult(technical_status="ok")
+
+
+def test_demo_users_match_the_demo_data(demo_database):
+    with psycopg.connect(demo_database) as connection:
+        rows = connection.execute(
+            "select provider_subject, staff_id::text, display_name, array_agg(role) "
+            "from hb.staff join hb.staff_role using (staff_id) group by 1, 2, 3"
+        ).fetchall()
+    assert {(s, i, n, tuple(r)) for s, i, n, r in rows} == {
+        (s, u.staff_id, u.display_name, tuple(u.roles)) for s, u in DEMO_USERS.items()
+    }
+
+
+def test_demo_data_can_be_loaded_again_but_never_outside_local(demo_database):
+    demo.load(Settings(environment="local"))
+    with pytest.raises(RuntimeError):
+        demo.load(Settings())

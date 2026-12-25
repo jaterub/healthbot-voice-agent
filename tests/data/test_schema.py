@@ -1,23 +1,19 @@
-"""E1 database rules. Needs an empty throwaway UTF8 Postgres 16 in TEST_DATABASE_URL (superuser)."""
-import os
+"""E1 database rules, checked against a new database."""
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import psycopg
 import pytest
 from psycopg import errors
 
-URL = os.environ["TEST_DATABASE_URL"]
-SQL = Path(__file__).parents[1] / "e1"
+URL = ""
 ONE, TWO = (f"00000000-0000-4000-8000-00000000000{n}" for n in (1, 2))
 
 
-@pytest.fixture(scope="session", autouse=True)
-def schema():
-    with psycopg.connect(URL) as c:
-        for f in sorted(SQL.glob("*.sql")):
-            c.execute(f.read_text())
+@pytest.fixture(scope="module", autouse=True)
+def schema(shared_demo_database):
+    global URL
+    URL = shared_demo_database
 
 
 def run(role, *steps, staff=None):
