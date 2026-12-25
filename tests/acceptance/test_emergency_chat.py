@@ -1,4 +1,6 @@
 """E1 cases 3, 4, 5, 6 and 16, by chat. The wider set of phrases is run with the real model."""
+import time
+
 import pytest
 
 NOW = [
@@ -55,7 +57,7 @@ def test_06_a_past_illness_does_not_end_the_conversation(new_chat, past, answer,
 
 
 def test_05_if_the_emergency_mark_cannot_be_saved_nothing_is_written(
-    new_chat, new_call, records, people, book_first_opening, local_settings
+    client, new_chat, new_call, records, people, book_first_opening, local_settings
 ):
     chat, call = new_chat(), new_call()
     chat.until_openings(people.insured)
@@ -70,6 +72,9 @@ def test_05_if_the_emergency_mark_cannot_be_saved_nothing_is_written(
     finally:
         records.outage(False)
 
+    deadline = time.monotonic() + 30
+    while client.get("/health/ready").status_code != 200:  # or the outage hides the mistake
+        assert time.monotonic() < deadline
     chat.write("Reserve la primera", book_first_opening)
     booking = call("book_appointment", slot_id=slot, key="another")
     assert booking.technical_status == "unavailable"
