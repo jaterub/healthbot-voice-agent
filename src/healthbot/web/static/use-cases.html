@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casos de uso · HealthBot US</title>
+<link rel="stylesheet" href="use-cases.css">
+<body class="uc-page">
+<main id="use-cases"></main>
+<script type="module">
+  // Standalone page until the console frame mounts this tab with its signed-in user.
+  import { mountUseCases } from "./use-cases.js";
+  mountUseCases(document.getElementById("use-cases"), { user: "demo-engineering" });
+</script>
+</body>
+</html>

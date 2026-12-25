@@ -14,6 +14,6 @@ COPY tests ./tests
 CMD ["pytest", "-q", "-p", "no:cacheprovider"]
 
 FROM base AS app
-RUN useradd --no-create-home healthbot
+RUN useradd --no-create-home healthbot && install -d -o healthbot /data
 USER healthbot
 CMD ["sh", "-c", "alembic upgrade head && python -m healthbot.data.demo && exec uvicorn --factory healthbot.main:create_app --host 0.0.0.0 --port 8000"]
