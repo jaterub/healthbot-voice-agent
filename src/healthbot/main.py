@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,12 +12,13 @@ from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from healthbot.api import chat, console
+from healthbot.api import chat, console, use_cases
 from healthbot.contracts import Dialogue, ToolPort
 from healthbot.data.console import Console
 from healthbot.data.insurer import SimulatedInsurer
 from healthbot.data.operations import PostgresTools
 from healthbot.data.outbox import Outbox
+from healthbot.data.runs import RunLog
 from healthbot.db import Database
 from healthbot.settings import Settings
 from healthbot.simulated import SimulatedDialogue
@@ -51,6 +53,9 @@ def create_app(
         copying = asyncio.create_task(_copy_pending(postgres_tools))
         yield
         copying.cancel()
+        with contextlib.suppress(TimeoutError):  # save what is left, without delaying the stop
+            async with asyncio.timeout(2):
+                await app.state.run_log.flush()
         await db.close()
 
     app = FastAPI(title="HealthBot US (synthetic data only)", lifespan=lifespan)
@@ -58,6 +63,7 @@ def create_app(
     app.state.db = db
     app.state.tools = tools or postgres_tools
     app.state.console = Console(db, outbox)
+    app.state.run_log = RunLog(db)
     app.state.dialogue = dialogue or SimulatedDialogue()
 
     if settings.demo_access:
@@ -84,5 +90,6 @@ def create_app(
 
     app.include_router(chat.router)
     app.include_router(console.router)
+    app.include_router(use_cases.router)
     app.mount("/", StaticFiles(directory=Path(__file__).parent / "web/static", html=True))
     return app

@@ -1,8 +1,45 @@
 <!doctype html>
 <html lang="es">
+<head>
 <meta charset="utf-8">
-<title>HealthBot US · demo local</title>
-<h1>HealthBot US</h1>
-<p>El servicio está en marcha. Solo datos ficticios.</p>
-<p><a href="/health/ready">Estado</a> · <a href="/docs">Operaciones disponibles</a></p>
+<meta name="viewport" content="width=device-width">
+<title>Demo Clinic</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="patient">
+<!-- Plain HTML, outside the chat: it must be seen even if the script or the service fail. -->
+<div class="sos">
+  <div lang="es">¿Es una emergencia? Llame al <a href="tel:911">911</a>. Si está pensando en hacerse daño, llame o escriba al <a href="tel:988">988</a>.</div>
+  <div lang="en">Is this an emergency? Call <a href="tel:911">911</a>. If you are thinking about harming yourself, call or text <a href="tel:988">988</a>.</div>
+</div>
+<header><div class="row">
+  <div class="name">Demo Clinic</div>
+  <div class="row"><button id="language" type="button">English</button><button id="again" type="button" data-t="again">Empezar de nuevo</button></div>
+</div></header>
+<main>
+  <div class="intro">
+    <h1 data-t="title">Pida su cita por escrito</h1>
+    <p data-t="hours">Atendemos de lunes a viernes, de 8 de la mañana a 5 de la tarde.</p>
+    <p data-t="phone">¿Prefiere llamar? (202) 555-0142</p>
+    <p data-t="demo">Demostración. Solo datos ficticios: no escriba datos reales.</p>
+  </div>
+  <section class="chat" aria-label="Chat">
+    <div id="messages" role="log" aria-live="polite"></div>
+    <form id="write">
+      <label for="text" data-t="write">Escriba su mensaje</label>
+      <div class="row"><input id="text" maxlength="1000" autocomplete="off"><button id="send" class="main" data-t="send">Enviar</button></div>
+      <button id="person" type="button" class="link" data-t="person">Que me llame una persona</button>
+    </form>
+    <form id="call" hidden novalidate>
+      <label for="name" data-t="name">Nombre</label><input id="name" maxlength="100" autocomplete="off">
+      <label for="tel" data-t="tel">Teléfono de EE. UU., 10 cifras</label><input id="tel" type="tel" maxlength="20" autocomplete="off">
+      <label class="row"><input id="allow" type="checkbox"><span data-t="allow">Permito guardar mi nombre, mi teléfono y el motivo para que me llamen.</span></label>
+      <p id="problem" class="urgent" role="alert" hidden></p>
+      <div class="row"><button id="ask" class="main" data-t="ask">Pedir la llamada</button><button id="back" type="button" data-t="back">Volver al chat</button></div>
+    </form>
+  </section>
+</main>
+<script type="module" src="chat.js"></script>
+</body>
 </html>
