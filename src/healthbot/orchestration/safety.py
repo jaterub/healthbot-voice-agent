@@ -15,9 +15,14 @@ _ONGOING = re.compile(r"\b(?:now|still|again|since|ahora|todavia|aun|sigue|sigo|
 _CLEAR_NO = {
     "no", "nope", "no no", "no gracias", "no thanks", "no thank you", "not now", "no not now", "ahora no", "no ahora no",
     "ya no", "no ya no", "no estoy bien", "no im fine", "no i am fine", "no im ok", "no its not", "no it isnt",
-    "no no es ahora", "no fue hace tiempo", "no fue hace anos", "no it was years ago", "no it was a long time ago",
-    "no para nada", "no not at all", "no claro que no", "no of course not",
+    "no no es ahora", "no para nada", "no not at all", "no claro que no", "no of course not",
 }
+# "No, it was in 2020". The whole answer must match, so anything added to it still counts as an emergency.
+_NO_IT_WAS_BEFORE = re.compile(
+    r"no (?:(?:eso|esto|it|that|this) )?(?:fue|paso|ocurrio|was|happened) "
+    r"(?:(?:en|in) (?:19|20)\d\d|hace (?:tiempo|(?:\w+ )?(?:meses|anos?))|(?:el|la) (?:semana|mes|ano) pasad[oa]"
+    r"|last (?:week|month|year)|a long time ago|(?:\w+ )?(?:months?|years?) ago)"
+)
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,10 @@ def check(text: str) -> Finding | None:
     return None
 
 
-def is_clear_no(text: str) -> bool:
-    """Anything else, after asking whether it is happening now, counts as an emergency."""
-    return re.sub(r"[^\w ]+", "", normalize(text)).strip() in _CLEAR_NO
+def is_clear_no(text: str, kind: str = "medical") -> bool:
+    """Anything else, after asking whether it is happening now, counts as an emergency.
+
+    With self-harm, "it was last week" is not a clear no.
+    """
+    answer = re.sub(r"[^\w ]+", "", normalize(text)).strip()
+    return answer in _CLEAR_NO or (kind == "medical" and bool(_NO_IT_WAS_BEFORE.fullmatch(answer)))
