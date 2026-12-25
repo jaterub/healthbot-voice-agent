@@ -14,7 +14,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from healthbot.orchestration.dialogue import TextDialogue
-from healthbot.orchestration.model import ScriptedModel
+from healthbot.orchestration.model import ModelError, ScriptedModel
 from healthbot.orchestration.records import MemoryRunLog
 from healthbot.settings import Settings
 
@@ -114,9 +114,10 @@ class Chat:
         self._client, self._model = client, model
         self.ref = client.post("/api/chat/sessions").json()["call_ref"]
 
-    def write(self, text: str, *actions) -> list[str]:
-        """Without actions, the model is down."""
-        self._model.do(actions)
+    def write(self, text: str, *actions, screen="none") -> list[str]:
+        """`screen` is what the model thinks of this message: is it an emergency?
+        Without actions, the model is down for everything."""
+        self._model.do(actions, screen if actions else ModelError("model_unavailable"))
         response = self._client.post(
             f"/api/chat/sessions/{self.ref}/messages", json={"text": text})
         assert response.status_code == 200
@@ -139,8 +140,8 @@ class Chat:
 
 
 class Model(ScriptedModel):
-    def do(self, actions) -> None:
-        self._actions = list(actions)
+    def do(self, actions, screen) -> None:
+        self._actions, self.screens = list(actions), [screen] * 2  # it is asked twice if it fails
 
 
 @pytest.fixture
