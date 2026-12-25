@@ -2,7 +2,7 @@
 
 A voice agent that books appointments for a fictional US clinic, built with ElevenLabs Agents.
 
-> 🚧 In progress: service skeleton only. The conversation is still simulated.
+> 🚧 In progress: first release, by text and in local only. Without a key, a simulated model asks fixed questions.
 
 ## Problem
 Clinic front desks lose time on phone calls: booking, rescheduling, opening hours, insurance questions.
@@ -87,6 +87,13 @@ docker compose up --build
 ```
 
 Open http://localhost:8010. To stop it, press Ctrl+C.
+
+To use a real language model, create a `.env` file next to `compose.yml`. Git ignores it:
+
+```
+HEALTHBOT_MODEL=anthropic:claude-haiku-5-5
+ANTHROPIC_API_KEY=your-key
+```
 
 Run the tests (real PostgreSQL, a new database for each test):
 

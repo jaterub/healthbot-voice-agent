@@ -1,7 +1,7 @@
 """Stands in for the language model: no key, no cost, nothing leaves this computer.
 
-It follows a fixed questionnaire and does not understand free text. The rest is real: the emergency
-check, the graph, the operations and the database.
+It follows a fixed questionnaire and does not understand free text, emergencies included: only the
+phrase list looks for them. The graph, the operations and the database are the real ones.
 """
 import json
 import re
@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 
 from healthbot.orchestration.dialogue import SPANISH
 from healthbot.orchestration.graph import READ_BACK
-from healthbot.orchestration.messages import text
+from healthbot.orchestration.messages import MONTHS, text
 from healthbot.orchestration.safety import normalize
 
 YES = re.compile(r"(?:si|yes|ok|vale|claro|de acuerdo|correcto|sure|right|correct)\b")
@@ -27,6 +27,17 @@ NOTICE = {
 CHOOSE = {"es": "Conteste con el número del horario: 1, 2, 3 o 4.", "en": "Answer with the number of the time: 1, 2, 3 or 4."}
 
 
+def _iso_date(words: str) -> str:
+    """"January 15, 1990" or "15 de enero de 1990". Anything else stays as it is and is asked again."""
+    plain = normalize(words)
+    day, year = re.search(r"\b\d{1,2}\b", plain), re.search(r"\b\d{4}\b", plain)
+    for months in MONTHS.values():
+        for number, month in enumerate(months, 1):
+            if day and year and re.search(rf"\b{month.lower()}\b", plain):
+                return f"{year.group()}-{number:02}-{int(day.group()):02}"
+    return words
+
+
 class SimulatedModel:
     """One per conversation. Implements orchestration's ChatModel."""
 
@@ -38,6 +49,10 @@ class SimulatedModel:
         self._step: str | None = None  # last step we asked for
         self._calls = 0
         self._language = "en"
+
+    async def screen(self, said: str, patient: str) -> str:
+        """It cannot judge meaning: without a real model, only the phrase list detects emergencies."""
+        return "none"
 
     async def respond(self, messages: list[BaseMessage]) -> AIMessage:
         first = normalize(next(m for m in messages if isinstance(m, HumanMessage)).text)
@@ -119,7 +134,8 @@ class SimulatedModel:
                     return "book_appointment", {"slot_id": slot["slot_id"]}
             return CHOOSE[self._language]
         elif self._asked and self._asked.startswith("ask_"):
-            self._details[self._asked.removeprefix("ask_")] = words
+            field = self._asked.removeprefix("ask_")
+            self._details[field] = _iso_date(words) if field == "dob" else words
             return self._enroll()
         return text("not_understood_1", self._language)
 

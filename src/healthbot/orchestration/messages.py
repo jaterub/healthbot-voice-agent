@@ -10,7 +10,7 @@ _SOURCE = json.loads((Path(__file__).parent / "messages_e1.json").read_text(enco
 _TEXTS = {**_SOURCE["messages"], **_SOURCE["emergency_messages_pending_review"]}
 TRIGGERS = _SOURCE["triggers"]
 CLINIC_ZONE = ZoneInfo("America/New_York")  # assumed by the demo data
-_MONTHS = {
+MONTHS = {
     "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
 }
@@ -22,7 +22,7 @@ def text(name: str, language: str, **values: Any) -> str:
 
 def day(value: str, language: str) -> str:
     date = datetime.fromisoformat(value)
-    month = _MONTHS[language][date.month - 1]
+    month = MONTHS[language][date.month - 1]
     return f"{month} {date.day}, {date.year}" if language == "en" else f"{date.day} de {month} de {date.year}"
 
 

@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from healthbot.data.runs import RunLog
 from healthbot.main import create_app
 
-ANA = ["Ana", "Prueba", "1990-01-15", "10001", "212 555 0110", "Demo Health", "DH1001"]
+ANA = ["Ana", "Prueba", "15 de enero de 1990", "10001", "212 555 0110", "Demo Health", "DH1001"]
 
 
 @pytest.fixture
@@ -36,12 +36,19 @@ def cases(client):
 
 
 def test_a_new_insured_patient_gets_the_appointment_of_the_database(client, chat, demo_database):
-    assert "¿Está todo bien?" in chat("Hola, quiero una cita", "Sí", "Sí", *ANA)[-1]
+    readback = chat("Hola, quiero una cita", "Sí", "Sí", *ANA)[-1]
+    assert "15 de enero de 1990" in readback and "¿Está todo bien?" in readback
     chat("Sí")
     [confirmation] = chat("La primera")
     [(number,)] = rows(demo_database, "select confirmation_number from hb.appointment")
     assert number in confirmation
     assert cases(client) == []
+
+
+def test_the_same_journey_in_english(client, chat, demo_database):
+    chat("Hello, I want an appointment", "Yes", "Yes", "Ana", "Prueba", "January 15, 1990", *ANA[3:])
+    assert "confirmation number" in chat("Yes", "The second one")[0]
+    assert len(rows(demo_database, "select 1 from hb.appointment")) == 1
 
 
 def test_an_uninsured_patient_becomes_a_case(client, chat):
