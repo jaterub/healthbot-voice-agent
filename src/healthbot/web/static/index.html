@@ -25,6 +25,8 @@
     <p data-t="demo">Demostración. Solo datos ficticios: no escriba datos reales.</p>
   </div>
   <section class="chat" aria-label="Chat">
+    <!-- Visible unless the service says that a real model answers. -->
+    <p id="simulated" data-t="simulated">Modelo simulado: hace preguntas fijas y no entiende texto libre, tampoco una emergencia. Conteste a cada pregunta con una respuesta corta.</p>
     <div id="messages" role="log" aria-live="polite"></div>
     <form id="write">
       <label for="text" data-t="write">Escriba su mensaje</label>

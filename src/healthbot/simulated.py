@@ -20,10 +20,6 @@ PERSON = re.compile(r"\b(?:una persona|a person|human|humano)\b")
 PHONE = re.compile(r"\+?\d[\d\s().-]{8,}\d")
 INTRO = re.compile(r"^\W*(?:(?:si|sí|yes|ok|vale|claro|soy|me llamo|i'?m|i am|my name is)\b\W*)+", re.IGNORECASE)
 CHOICES = [r"1|primer[ao]?|first", r"2|segund[ao]|second", r"3|tercer[ao]?|third", r"4|cuart[ao]|fourth"]
-NOTICE = {
-    "es": "[Modelo simulado: conteste a cada pregunta con una respuesta corta]",
-    "en": "[Simulated model: give each question a short answer]",
-}
 CHOOSE = {"es": "Conteste con el número del horario: 1, 2, 3 o 4.", "en": "Answer with the number of the time: 1, 2, 3 or 4."}
 
 
@@ -113,7 +109,7 @@ class SimulatedModel:
 
         if self._step is None:
             if self._asked != "consent_ask":
-                return f"{NOTICE[self._language]}\n{self._ask('consent_ask')}"
+                return self._ask("consent_ask")
             if yes or no:
                 return "record_consent", {"granted": bool(yes)}
         elif self._asked == "insurance_ask":

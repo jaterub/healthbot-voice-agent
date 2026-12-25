@@ -3,7 +3,8 @@ const TEXTS = {
   es: {
     other: 'English', again: 'Empezar de nuevo', title: 'Pida su cita por escrito',
     hours: 'Atendemos de lunes a viernes, de 8 de la mañana a 5 de la tarde.', phone: '¿Prefiere llamar? (202) 555-0142',
-    demo: 'Demostración. Solo datos ficticios: no escriba datos reales.', write: 'Escriba su mensaje', send: 'Enviar',
+    demo: 'Demostración. Solo datos ficticios: no escriba datos reales.', simulated: 'Modelo simulado: hace preguntas fijas y no entiende texto libre, tampoco una emergencia. Conteste a cada pregunta con una respuesta corta.',
+    write: 'Escriba su mensaje', send: 'Enviar',
     person: 'Que me llame una persona', name: 'Nombre', tel: 'Teléfono de EE. UU., 10 cifras',
     allow: 'Permito guardar mi nombre, mi teléfono y el motivo para que me llamen.', ask: 'Pedir la llamada', back: 'Volver al chat',
     check: 'Escriba su nombre y un teléfono de EE. UU. con 10 cifras.', permission: 'Marque la casilla para que podamos guardar su recado.',
@@ -16,7 +17,8 @@ const TEXTS = {
   en: {
     other: 'Español', again: 'Start over', title: 'Book your visit by text',
     hours: 'We are open Monday to Friday, 8 AM to 5 PM.', phone: 'Prefer to call? (202) 555-0142',
-    demo: 'Demo. Made-up data only: do not enter real information.', write: 'Type your message', send: 'Send',
+    demo: 'Demo. Made-up data only: do not enter real information.', simulated: 'Simulated model: it asks fixed questions and does not understand free text, emergencies included. Give each question a short answer.',
+    write: 'Type your message', send: 'Send',
     person: 'Have a person call me', name: 'Name', tel: 'US phone, 10 digits',
     allow: 'You may save my name, phone and reason so someone can call me.', ask: 'Request the call', back: 'Back to the chat',
     check: 'Enter your name and a 10-digit US phone number.', permission: 'Check the box so we can save your message.',
@@ -170,3 +172,5 @@ $('language').addEventListener('click', () => {
 });
 translate();
 restart();
+fetch('api/chat/info').then((response) => response.json())
+  .then((info) => { $('simulated').hidden = info.simulated === false; }).catch(() => {}); // unknown: keep the notice

@@ -36,6 +36,10 @@ def test_page_keeps_the_approved_words_for_when_the_model_is_down(client):
         assert text in page
 
 
+def test_page_says_that_the_model_is_simulated_until_the_service_denies_it(client):
+    assert '<p id="simulated" data-t="simulated">Modelo simulado' in client.get("/").text
+
+
 def send(client, text):
     call_ref = client.post("/api/chat/sessions").json()["call_ref"]
     response = client.post(f"/api/chat/sessions/{call_ref}/messages", json={"text": text})
@@ -45,7 +49,7 @@ def send(client, text):
 
 def test_chat_answers_without_any_key(client):
     [question] = send(client, "Hola")  # the page itself has greeted the patient
-    assert question["message"].startswith("[Modelo simulado")
+    assert "¿Está de acuerdo?" in question["message"]
 
 
 def test_the_page_can_tell_whether_the_model_is_simulated(client, local_settings):
