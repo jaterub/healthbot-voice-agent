@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "e1-6",
+    "version": "e1-7",
     "date": "2026-12-25",
     "rules": [
       "Say the texts as written. The model may answer around them, but emergency texts are never reworded or translated by the model.",
@@ -90,8 +90,8 @@
       "es": "Perdone, sigo sin entenderle. ¿Quiere pedir una cita o prefiere que le llame una persona?"
     },
     "slots_offer": {
-      "en": "I have these times: {slots}. Which one works for you?",
-      "es": "Tengo estos horarios: {slots}. ¿Cuál le viene bien?"
+      "en": "I have these times:\n{slots}\nWhich one works for you?",
+      "es": "Tengo estos horarios:\n{slots}\n¿Cuál le viene bien?"
     },
     "slots_none": {
       "en": "I don't have any openings on those dates. Would you like to try other dates?",
@@ -1245,6 +1245,10 @@
     "repeat_short": {
       "en": "I can't book on this call. In an emergency, hang up and call 911. If you are thinking about harming yourself, call or text 988.",
       "es": "No puedo reservar en esta llamada. Si es una emergencia, cuelgue y llame al 911. Si está pensando en hacerse daño, llame o escriba al 988."
+    },
+    "slots_offer": {
+      "en": "I have these times: {slots}. Which one works for you?",
+      "es": "Tengo estos horarios: {slots}. ¿Cuál le viene bien?"
     }
   }
 }

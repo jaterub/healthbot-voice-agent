@@ -8,7 +8,8 @@ from healthbot.orchestration.cases import ANA, CASES, run_case
 from healthbot.orchestration.demo import SLOTS, DemoClinic
 from healthbot.orchestration.dialogue import TextDialogue
 from healthbot.orchestration.flow import STEPS, describe
-from healthbot.orchestration.messages import TRIGGERS, text
+from healthbot.orchestration.graph import pick_slots
+from healthbot.orchestration.messages import TRIGGERS, phone, text
 from healthbot.orchestration.model import ModelError, ScriptedModel
 from healthbot.orchestration.records import MemoryRunLog
 from healthbot.orchestration.safety import check, is_clear_no
@@ -506,6 +507,31 @@ async def test_runs_and_checkpoints_hold_no_patient_data():
     kept += [repr(item) async for item in chat.dialogue.graph.checkpointer.alist(session.config)]
     for value in (ANA["first_name"], ANA["last_name"], ANA["dob"], ANA["phone"], ANA["member_id"], "mis datos"):
         assert not any(value in text for text in kept), value
+
+
+# -- What the patient reads ---------------------------------------------------
+
+
+def test_slots_offered_give_a_real_choice():
+    def slot(start, provider="A"):
+        return {"slot_id": start + provider, "start": start, "provider": provider}
+
+    one_day = [slot(f"2027-01-11T{hour:02}:00", who) for hour in range(8, 13) for who in "AB"]
+    assert [s["start"][11:13] for s in pick_slots(one_day)] == ["08", "09", "10", "12"]
+    days = [slot(f"2027-01-{day}T{hour:02}:00") for day in (11, 12, 13, 14, 15) for hour in (8, 9)]
+    assert [s["start"][8:10] for s in pick_slots(days)] == ["11", "12", "13", "14"]
+    assert len(pick_slots(days[:2])) == 2
+
+
+def test_phone_is_easy_to_read():
+    assert phone("+12125550111") == phone("212-555-0111") == "(212) 555-0111"
+    assert phone("+34600000000") == "+34600000000"
+
+
+@run
+async def test_the_chat_does_not_greet_twice():
+    chat = Chat()
+    assert await chat.says("Hola", "¿Está de acuerdo?") == ["¿Está de acuerdo?"]
 
 
 # -- Diagram -----------------------------------------------------------------
