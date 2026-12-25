@@ -326,3 +326,19 @@ async def test_a_future_birth_date_is_a_mistake_not_a_minor(world):
         with pytest.raises(InvalidArguments) as error:
             await w.enroll("a", dob="2090-01-15")
         assert error.value.fields == ("dob",)
+
+
+@scenario
+async def test_a_callback_after_an_emergency_is_urgent(world):
+    async with world() as w:
+        await w.call("a", "flag_emergency")
+        assert (await w.call("a", "request_callback", **FORM, phone="2125550110"))[0] == "saved"
+        assert w.count("hb.staff_case where type = 'callback' and reason = 'possible_emergency'") == 1
+
+
+@scenario
+async def test_openings_are_spread_over_several_days(world):
+    async with world() as w:
+        slots = (await w.call("a", "find_slots", visit_type="first"))[1]["slots"]
+        starts = [slot["start"] for slot in slots]
+        assert starts == sorted(starts) and len({start[:10] for start in starts}) == 5

@@ -44,7 +44,7 @@ def send(client, text):
 
 
 def test_chat_answers_without_any_key(client):
-    [question] = send(client, "Hola")  # the page has already greeted, with the 911 notice
+    [question] = send(client, "Hola")  # the page itself has greeted the patient
     assert question["message"].startswith("[Modelo simulado")
 
 
