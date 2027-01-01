@@ -50,6 +50,10 @@ docker compose run --build --rm tests
 
 They run against a real PostgreSQL in every push. They cover double bookings, two patients after the same slot, and the database or the model going down mid-conversation.
 
+## How I built it
+
+I build with AI coding agents. I decide what to build, set the limits and approve what ships. The agents write most of the code.
+
 ## Where things live
 
 | Folder | Contents |
