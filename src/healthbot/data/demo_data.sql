@@ -29,13 +29,20 @@ insert into hb.staff (staff_id, provider_subject, display_name, is_test) values
   ('00000000-0000-4000-8000-000000000001', 'demo-support-1', 'Support One (demo)', true),
   ('00000000-0000-4000-8000-000000000002', 'demo-support-2', 'Support Two (demo)', true),
   ('00000000-0000-4000-8000-000000000003', 'demo-engineering', 'Engineering (demo)', true),
-  ('00000000-0000-4000-8000-000000000004', 'demo-business', 'Business (demo)', true)
+  ('00000000-0000-4000-8000-000000000004', 'demo-business', 'Business (demo)', true),
+  ('00000000-0000-4000-8000-000000000005', 'demo-quality', 'Quality (demo)', true),
+  ('00000000-0000-4000-8000-000000000006', 'demo-lead', 'Lead (demo)', true)
 on conflict do nothing;
 insert into hb.staff_role (staff_id, role) values
   ('00000000-0000-4000-8000-000000000001', 'support'),
   ('00000000-0000-4000-8000-000000000002', 'support'),
   ('00000000-0000-4000-8000-000000000003', 'engineering'),
-  ('00000000-0000-4000-8000-000000000004', 'business')
+  ('00000000-0000-4000-8000-000000000004', 'business'),
+  ('00000000-0000-4000-8000-000000000005', 'quality'),
+  ('00000000-0000-4000-8000-000000000006', 'support'),
+  ('00000000-0000-4000-8000-000000000006', 'business'),
+  ('00000000-0000-4000-8000-000000000006', 'quality'),
+  ('00000000-0000-4000-8000-000000000006', 'engineering')
 on conflict do nothing;
 
 -- A registered patient, to try possible_duplicate.

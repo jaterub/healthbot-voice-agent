@@ -8,13 +8,13 @@ import json
 from dataclasses import dataclass
 
 PHASES = {
-    "start": "Inicio",
-    "consented": "Con consentimiento",
-    "eligible": "Cobertura confirmada",
-    "coverage_pending": "Cobertura pendiente",
-    "booked": "Cita reservada",
-    "handoff": "Necesita una persona",
-    "emergency": "Emergencia",
+    "start": "Start",
+    "consented": "Consent given",
+    "eligible": "Coverage confirmed",
+    "coverage_pending": "Coverage pending",
+    "booked": "Visit booked",
+    "handoff": "Needs a person",
+    "emergency": "Emergency",
 }
 STAY = "="
 NOT_EMERGENCY = tuple(phase for phase in PHASES if phase != "emergency")
@@ -33,13 +33,13 @@ class Step:
 
 STEPS: dict[str, Step] = {
     "record_consent": Step(
-        "Consentimiento", "tool", "Guarda si el paciente acepta que se guarden sus datos.",
+        "Consent", "tool", "Saves whether the patient agrees to their details being stored.",
         ("start",),
         {"granted": "consented", "refused": "handoff", "unconfirmed": STAY, "unavailable": "handoff"},
         writes=True,
     ),
     "enroll_patient": Step(
-        "Alta y cobertura", "tool", "Da de alta al paciente nuevo y comprueba su póliza.",
+        "Enrollment and coverage", "tool", "Registers the new patient and checks their policy with the insurer.",
         ("consented",),
         {
             "active": "eligible",
@@ -59,12 +59,12 @@ STEPS: dict[str, Step] = {
         writes=True,
     ),
     "find_slots": Step(
-        "Buscar huecos", "tool", "Consulta los huecos libres para una primera visita.",
+        "Find openings", "tool", "Looks up the free times for a first visit.",
         ("eligible", "coverage_pending"),
         {"found": STAY, "none": STAY, "invalid_arguments": STAY, "unavailable": "handoff"},
     ),
     "book_appointment": Step(
-        "Reservar cita", "tool", "Reserva un hueco que el paciente ya ha visto.",
+        "Book visit", "tool", "Books a time the patient has already seen.",
         ("eligible", "coverage_pending"),
         {
             "booked": "booked",
@@ -80,29 +80,29 @@ STEPS: dict[str, Step] = {
         writes=True,
     ),
     "offer_callback": Step(
-        "Derivar a una persona", "rule", "Explica por qué hace falta una persona y pide permiso.",
+        "Hand over", "rule", "Explains why a person is needed and asks for permission.",
         NOT_EMERGENCY,
         {"stop_booking": "handoff", "offered": STAY},
         local=True,
     ),
     "request_callback": Step(
-        "Persona", "human", "Crea un caso para que una persona llame al paciente.",
+        "Person", "human", "Opens a case so that someone calls the patient.",
         tuple(PHASES),
         {"saved": STAY, "no_permission": STAY, "invalid_arguments": STAY, "unconfirmed": STAY, "unavailable": STAY},
         writes=True,
     ),
     "flag_emergency": Step(
-        "Marcar emergencia", "safety", "Bloquea altas y reservas en esta conversación.",
+        "Flag emergency", "safety", "Blocks enrollment and booking in this conversation.",
         tuple(PHASES),
         {"flagged": "emergency", "unconfirmed": "emergency", "unavailable": "emergency"},
         writes=True,
     ),
 }
 DIALOGUE_NODES = {
-    "emergency_check": ("Control de emergencia", "safety", "Revisa cada mensaje antes que el modelo."),
-    "assistant": ("Asistente", "conversation", "El modelo entiende al paciente y pide el paso siguiente."),
-    "readback": ("Lectura de datos", "rule", "El paciente confirma sus datos antes de guardarlos."),
-    "step_rejected": ("Paso no permitido", "rule", "El grafo rechaza un paso fuera de orden."),
+    "emergency_check": ("Emergency check", "safety", "Reads every message before the model does."),
+    "assistant": ("Assistant", "conversation", "The model understands the patient and asks for the next step."),
+    "readback": ("Read back", "rule", "The patient confirms their details before they are saved."),
+    "step_rejected": ("Step not allowed", "rule", "The graph rejects a step that is out of order."),
 }
 
 
