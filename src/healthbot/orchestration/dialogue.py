@@ -1,6 +1,7 @@
 """Text conversation with a patient. Voice will replace this file, not the graph."""
 
 import asyncio
+import contextlib
 import json
 import re
 import time
@@ -37,6 +38,7 @@ _AFTER_REASON = {
 _AFTER_RESULT = {
     "unavailable": "handoff_tool_down", "unconfirmed": "handoff_tool_down", "needs_review": "handoff_needs_review",
 }
+_PRIVATE = ("first_name", "last_name", "name", "phone", "dob", "zip", "member_id")
 _STATUS = {"emergency": "blocked", "callback": "handed_off", "resolved": "ok"}
 
 
@@ -50,6 +52,8 @@ class Session:
         self.asked: str | None = None  # kind of emergency we have asked about
         self.booking_in_doubt = False
         self.turn = self.seq = 0
+        self.agreed = False
+        self.unsaved: list[tuple[int, str, str]] = []  # what was said before the patient agreed
         self.history: list[Any] = [SystemMessage(system_prompt())]
         self._d = dialogue
 
@@ -82,8 +86,40 @@ class Session:
 
     async def step(self, name: str, args: dict[str, Any], turn: int) -> dict[str, Any]:
         request = Request(name, args, self.call_ref, self.run_id, turn, self.next_seq())
+        if name in ("enroll_patient", "request_callback") and args.get("permission", True) is True:
+            await self._keep_private(args)
         final = await self._d.graph.ainvoke({"response": {}}, self.config, context=request)
+        if name == "record_consent" and final["response"]["result"] == "granted":
+            self.agreed = True
+            for said in self.unsaved:
+                await save(self._d.runs.message(self.run_id, self.call_ref, *said))
+            self.unsaved.clear()
         return final["response"]
+
+    async def _keep_private(self, args: dict[str, Any]) -> None:
+        """Before the answer that repeats them is saved, so that it is never readable by everyone."""
+        values = [str(args[name]).strip() for name in _PRIVATE if args.get(name)]
+        with contextlib.suppress(ValueError, TypeError, KeyError):
+            values.append(day(args["dob"], self.language))
+        values += [part for value in values for part in re.split(r"[\s,]+", value) if len(part) > 2]
+        if self.agreed and values:
+            await save(self._d.runs.private(self.run_id, self.call_ref, sorted(set(values))))
+
+    async def heard(self, turn: int, author: str, body: str) -> None:
+        """Nothing that was said is saved unless the patient agrees to it."""
+        if self.origin != "chat":
+            return
+        if self.agreed:
+            await save(self._d.runs.message(self.run_id, self.call_ref, turn, author, body))
+        else:
+            self.unsaved.append((turn, author, body))
+
+    def saving(self, turn: int, send: Send) -> Send:
+        async def send_and_save(message: str) -> None:
+            await send(message)
+            await self.heard(turn, "assistant", message)
+
+        return send_and_save
 
 
 class TextDialogue:
@@ -112,6 +148,8 @@ class TextDialogue:
         s = self.session(call_ref)
         s.turn += 1
         turn, started, clock = s.turn, now(), time.perf_counter()
+        send = s.saving(turn, send)
+        await s.heard(turn, "patient", text_in)
 
         # Before waiting for anything: another message, the database or the model.
         self._choose_language(s, text_in)

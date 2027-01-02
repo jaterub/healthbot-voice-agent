@@ -12,8 +12,9 @@ from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from healthbot.api import chat, console, use_cases
+from healthbot.api import calls, chat, console, use_cases
 from healthbot.contracts import Dialogue, ToolPort
+from healthbot.data.calls import Calls
 from healthbot.data.console import Console
 from healthbot.data.insurer import SimulatedInsurer
 from healthbot.data.operations import PostgresTools
@@ -72,7 +73,7 @@ def create_app(
     db = Database(settings)
     outbox = Outbox(settings.outbox_path)
     postgres_tools = PostgresTools(db, outbox, SimulatedInsurer(db))
-    runs = RunLog(db)
+    runs = RunLog(db, settings.keep_text)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -97,6 +98,7 @@ def create_app(
     app.state.db = db
     app.state.tools = tools or postgres_tools
     app.state.console = Console(db, outbox)
+    app.state.calls = Calls(db)
     app.state.dialogue = dialogue or TextDialogue(
         app.state.tools, runs, lambda: _new_model(settings)
     )
@@ -127,6 +129,7 @@ def create_app(
 
     app.include_router(chat.router)
     app.include_router(console.router)
+    app.include_router(calls.router)
     app.include_router(use_cases.router)
     app.mount("/", StaticFiles(directory=Path(__file__).parent / "web/static", html=True))
     return app

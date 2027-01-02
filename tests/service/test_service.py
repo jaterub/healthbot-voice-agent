@@ -126,8 +126,8 @@ def test_demo_users_match_the_demo_data(demo_database):
             "select provider_subject, staff_id::text, display_name, array_agg(role) "
             "from hb.staff join hb.staff_role using (staff_id) group by 1, 2, 3"
         ).fetchall()
-    assert {(s, i, n, tuple(r)) for s, i, n, r in rows} == {
-        (s, u.staff_id, u.display_name, tuple(u.roles)) for s, u in DEMO_USERS.items()
+    assert {(s, i, n, tuple(sorted(r))) for s, i, n, r in rows} == {
+        (s, u.staff_id, u.display_name, tuple(sorted(u.roles))) for s, u in DEMO_USERS.items()
     }
 
 

@@ -74,6 +74,37 @@ def test_patient_text_is_rejected_and_the_run_is_marked_incomplete(database, cap
     assert "chest" not in caplog.text and "Ana" not in caplog.text
 
 
+def test_a_burst_of_calls_loses_nothing(database):
+    async def scenario(runs):
+        ids = [str(uuid4()) for _ in range(100)]
+        for run_id in ids:
+            await runs.start(run_of(run_id))
+        for seq in range(1, 31):
+            for run_id in ids:
+                await runs.step(step(run_id, seq))
+        await runs.flush()
+        for run_id in ids:
+            run = (await runs.get_run(run_id)).data["run"]
+            assert (len(run["steps"]), run["incomplete"]) == (30, False)
+
+    with_runs(scenario)
+
+
+def test_a_run_that_lost_an_entry_says_so(database, monkeypatch):
+    monkeypatch.setattr("healthbot.data.runs.QUEUE", 2)
+
+    async def scenario(runs):
+        run_id = str(uuid4())
+        await runs.start(run_of(run_id))
+        for seq in range(1, 4):
+            await runs.step(step(run_id, seq))
+        await runs.flush()
+        run = (await runs.get_run(run_id)).data["run"]
+        assert (len(run["steps"]), run["incomplete"]) == (1, True)
+
+    with_runs(scenario)
+
+
 def test_database_down_does_not_break_the_conversation():
     async def scenario(runs):
         run_id = str(uuid4())

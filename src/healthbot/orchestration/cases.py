@@ -104,6 +104,12 @@ class _Both:
         for log in self._logs:
             await log.finish(end)
 
+    async def message(self, *_):
+        """The text of a test is in its result; it is not saved."""
+
+    async def private(self, *_):
+        pass
+
 
 async def run_case(case_id: str, runs: RunLog | None = None) -> CaseResult:
     case, memory = CASES[case_id], MemoryRunLog()

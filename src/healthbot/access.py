@@ -11,10 +11,10 @@ class StaffUser(BaseModel):
     is_test: bool
 
 
-def _demo(number: int, name: str, role: str) -> StaffUser:
+def _demo(number: int, name: str, *roles: str) -> StaffUser:
     return StaffUser(
         staff_id=f"00000000-0000-4000-8000-{number:012}",
-        display_name=name, roles={role}, is_test=True,
+        display_name=name, roles=frozenset(roles), is_test=True,
     )
 
 
@@ -25,6 +25,8 @@ DEMO_USERS = {
     "demo-support-2": _demo(2, "Support Two (demo)", "support"),
     "demo-engineering": _demo(3, "Engineering (demo)", "engineering"),
     "demo-business": _demo(4, "Business (demo)", "business"),
+    "demo-quality": _demo(5, "Quality (demo)", "quality"),
+    "demo-lead": _demo(6, "Lead (demo)", "support", "business", "quality", "engineering"),
 }
 
 

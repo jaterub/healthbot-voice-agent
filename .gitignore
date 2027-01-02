@@ -5,3 +5,6 @@ __pycache__/
 .env
 .env.*
 outbox.sqlite3*
+node_modules/
+# Built from web/
+src/healthbot/web/static/app/

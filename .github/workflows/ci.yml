@@ -18,6 +18,8 @@ jobs:
         run: docker compose up --build --detach
       - name: Check that it answers
         run: curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8010/health/ready
+      - name: Check that the console was built
+        run: curl --fail --silent --show-error http://localhost:8010/app/
       - name: Show logs on failure
         if: failure()
         run: docker compose logs

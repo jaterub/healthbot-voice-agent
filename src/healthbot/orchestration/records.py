@@ -1,4 +1,4 @@
-"""What each conversation leaves behind: codes and times, never patient data or text."""
+"""What each conversation leaves behind: codes and times. Its text only after the patient agrees."""
 
 import asyncio
 import logging
@@ -61,6 +61,8 @@ class RunLog(Protocol):
     async def start(self, run: Run) -> None: ...
     async def step(self, record: NodeRecord) -> None: ...
     async def finish(self, end: RunEnd) -> None: ...
+    async def message(self, run_id: str, call_ref: str, turn: int, author: str, body: str) -> None: ...
+    async def private(self, run_id: str, call_ref: str, values: list[str]) -> None: ...
 
 
 class MemoryRunLog:
@@ -68,6 +70,8 @@ class MemoryRunLog:
         self.runs: list[Run] = []
         self.steps: list[NodeRecord] = []
         self.ends: list[RunEnd] = []
+        self.messages: list[tuple[int, str, str]] = []
+        self.private_values: set[str] = set()
 
     async def start(self, run: Run) -> None:
         self.runs.append(run)
@@ -77,6 +81,12 @@ class MemoryRunLog:
 
     async def finish(self, end: RunEnd) -> None:
         self.ends.append(end)
+
+    async def message(self, run_id: str, call_ref: str, turn: int, author: str, body: str) -> None:
+        self.messages.append((turn, author, body))
+
+    async def private(self, run_id: str, call_ref: str, values: list[str]) -> None:
+        self.private_values.update(values)
 
 
 async def save(write: Any) -> None:

@@ -28,6 +28,7 @@ services:
       <<: *db-env
       HEALTHBOT_ENVIRONMENT: local
       HEALTHBOT_DEMO_ACCESS: "true"
+      HEALTHBOT_KEEP_TEXT: "true" # invented conversations only
       HEALTHBOT_OUTBOX_PATH: /data/outbox.sqlite3
       # Both come from a .env file next to this one, never from the repository.
       HEALTHBOT_MODEL: ${HEALTHBOT_MODEL:-}
